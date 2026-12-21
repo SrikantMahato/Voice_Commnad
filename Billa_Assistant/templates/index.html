@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1b38" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <title>Billa — Smart Home Voice Assistant</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(15, 23, 42, 0.86);
+      --panel-2: #060a14;
+      --border: rgba(56, 189, 248, 0.18);
+      --cyan: #38bdf8;
+      --blue: #2563eb;
+      --teal: #2dd4bf;
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top center, #0f1b38 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .container { max-width: 1260px; margin: 0 auto; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 18px; border-radius: 16px;
+      background: var(--panel); border: 1px solid var(--border);
+      backdrop-filter: blur(14px); margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #04101f;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
+    }
+    .brand h1 { font-size: 19px; letter-spacing: 0.4px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    select, button, input { font-family: inherit; color: var(--text); outline: none; }
+    .pill-select {
+      background: #0b1324; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px; font-size: 13px; cursor: pointer;
+    }
+    .btn {
+      background: #0f1c36; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: transparent; }
+    .btn-active { background: rgba(34, 197, 94, 0.16); border-color: var(--green); color: #86efac; }
+
+    .main-grid { display: grid; grid-template-columns: 385px 1fr; gap: 16px; }
+    @media (max-width: 960px) {
+      body { padding: 10px; }
+      .main-grid { grid-template-columns: 1fr; }
+      .controls-bar { width: 100%; }
+      .controls-bar .btn, .controls-bar .pill-select { flex: 1 1 auto; justify-content: center; }
+    }
+    @media (max-width: 640px) {
+      .devices-grid { grid-template-columns: 1fr; }
+      .modal-backdrop { padding: 8px; }
+      .modal { padding: 15px; max-height: 92vh; }
+      .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .tab-btn { flex: 0 0 auto; white-space: nowrap; }
+      input, select { font-size: 16px !important; }
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+      padding: 18px; backdrop-filter: blur(14px);
+    }
+
+    /* Billa Voice Orb */
+    .orb-section { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .orb-wrap {
+      position: relative; width: 164px; height: 164px; margin: 8px 0 14px;
+      display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .orb-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: conic-gradient(from 0deg, #38bdf8, #2dd4bf, #2563eb, #38bdf8);
+      filter: blur(6px); opacity: 0.55; transition: all 0.3s ease;
+    }
+    .orb-core {
+      position: relative; width: 132px; height: 132px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #1e3a8a, #060b19 75%);
+      border: 2px solid rgba(56, 189, 248, 0.6);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.35), 0 0 30px rgba(37, 99, 235, 0.3);
+    }
+    .orb-core .orb-name { font-size: 22px; font-weight: 800; letter-spacing: 1px; color: #e0f2fe; }
+    .orb-core .orb-state { font-size: 11px; color: var(--cyan); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 4px; }
+    .orb-wrap.listening .orb-ring { opacity: 1; filter: blur(8px); animation: spin 2.2s linear infinite, pulse 1.3s ease-in-out infinite; }
+    .orb-wrap.speaking .orb-ring { background: conic-gradient(from 0deg, #2dd4bf, #22c55e, #38bdf8, #2dd4bf); opacity: 1; animation: pulse 0.7s ease-in-out infinite; }
+    .orb-wrap.wake .orb-ring { opacity: 0.75; animation: spin 6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+
+    .transcript-box {
+      width: 100%; background: #060a14; border: 1px solid rgba(148,163,184,0.16);
+      border-radius: 12px; padding: 12px 14px; text-align: left; margin-bottom: 12px; min-height: 92px;
+    }
+    .transcript-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .transcript-user { font-size: 14px; color: #cbd5e1; margin: 4px 0 8px; min-height: 18px; }
+    .transcript-reply { font-size: 15px; font-weight: 600; color: #7dd3fc; line-height: 1.4; }
+
+    .cmd-form { display: flex; width: 100%; gap: 8px; margin-bottom: 14px; }
+    .cmd-input {
+      flex: 1; background: #060a14; border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 12px; font-size: 14px;
+    }
+    .cmd-input:focus { border-color: var(--cyan); }
+
+    .sample-chips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; justify-content: center; }
+    .chip {
+      font-size: 12px; padding: 6px 11px; border-radius: 999px; cursor: pointer;
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.22);
+      color: #bae6fd; transition: 0.15s;
+    }
+    .chip:hover { background: rgba(56, 189, 248, 0.24); }
+    .chip.bho { background: rgba(45, 212, 191, 0.12); border-color: rgba(45, 212, 191, 0.3); color: #99f6e4; }
+
+    /* Devices */
+    .devices-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .dev-card {
+      background: rgba(11, 18, 34, 0.9); border: 1px solid rgba(148,163,184,0.18);
+      border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 11px;
+      transition: border-color 0.2s ease;
+    }
+    .dev-card.active { border-color: rgba(56, 189, 248, 0.55); box-shadow: 0 0 24px rgba(56, 189, 248, 0.08); }
+    .dev-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .dev-title { font-size: 16px; font-weight: 700; }
+    .dev-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 600;
+      background: rgba(148, 163, 184, 0.14); color: var(--muted); white-space: nowrap;
+    }
+    .badge.live { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .badge.sim { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+
+    .fan-visual { display: flex; align-items: center; justify-content: center; padding: 4px 0; }
+    .fan-svg { width: 72px; height: 72px; color: var(--cyan); }
+    .fan-svg.spinning { animation: spin var(--fan-dur, 1.2s) linear infinite; }
+
+    .speed-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .spd-btn {
+      padding: 9px 0; border-radius: 8px; border: 1px solid rgba(148,163,184,0.2);
+      background: #0a1222; cursor: pointer; font-weight: 700; font-size: 13px;
+    }
+    .spd-btn.on { background: var(--cyan); color: #04101f; border-color: var(--cyan); }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mini-btn {
+      flex: 1; min-width: 64px; padding: 9px 8px; border-radius: 8px;
+      border: 1px solid rgba(148,163,184,0.2); background: #0a1222; cursor: pointer;
+      font-size: 12px; font-weight: 600; text-align: center;
+    }
+    .mini-btn:hover { border-color: var(--cyan); }
+    .mini-btn.on { background: rgba(34,197,94,0.2); border-color: var(--green); color: #86efac; }
+    .mini-btn.off { background: rgba(239,68,68,0.16); border-color: var(--red); color: #fca5a5; }
+
+    .big-readout { font-size: 30px; font-weight: 800; color: var(--cyan); text-align: center; padding: 2px 0; }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+
+    .history-list { max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .hist-item {
+      background: #060a14; border: 1px solid rgba(148,163,184,0.12); border-radius: 10px;
+      padding: 8px 12px; font-size: 12.5px;
+    }
+    .hist-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
+
+    /* Modal & Lock Overlay */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85);
+      display: none; place-items: center; padding: 16px; z-index: 50;
+      backdrop-filter: blur(8px);
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: 100%; max-width: 650px; background: #0c1427; border: 1px solid var(--border);
+      border-radius: 18px; padding: 22px; max-height: 90vh; overflow-y: auto;
+    }
+    .lock-card { max-width: 380px; text-align: center; }
+    .modal h2 { font-size: 18px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; border-bottom: 1px solid rgba(148,163,184,0.16); padding-bottom: 10px; }
+    .tab-btn {
+      padding: 7px 12px; border-radius: 9px; border: 1px solid rgba(148,163,184,0.2);
+      background: #081021; cursor: pointer; font-size: 12.5px; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--cyan); color: #04101f; border-color: var(--cyan); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .steps-box {
+      background: #060a14; border: 1px solid rgba(56,189,248,0.2); border-radius: 10px;
+      padding: 12px 14px; font-size: 12.5px; line-height: 1.55; color: #cbd5e1; margin-bottom: 14px;
+    }
+    .field { margin-bottom: 11px; text-align: left; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%; background: #060a14; border: 1px solid var(--border);
+      border-radius: 9px; padding: 10px 11px; font-size: 13px;
+    }
+    .status-msg { font-size: 12.5px; margin-top: 10px; min-height: 18px; }
+    .url-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #060a14; border: 1px solid rgba(56,189,248,0.3); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 10px; font-family: monospace; font-size: 13px; color: #7dd3fc;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">B</div>
+        <div>
+          <h1>Billa Smart Home Assistant</h1>
+          <p>Hindi • English • Bhojpuri | Multi-Room Fan + TV Remote + AC + Light + Plug</p>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <select id="listenLang" class="pill-select">
+          <option value="hi-IN">Mic: Hindi + Bhojpuri (hi-IN)</option>
+          <option value="en-IN">Mic: Indian English (en-IN)</option>
+        </select>
+
+        <select id="replyLang" class="pill-select">
+          <option value="auto">Reply: Auto (Bhojpuri/Hindi/Eng)</option>
+          <option value="bhojpuri">Reply: Bhojpuri</option>
+          <option value="hindi">Reply: Hindi</option>
+          <option value="english">Reply: English</option>
+        </select>
+
+        <button id="wakeToggleBtn" class="btn btn-active" onclick="toggleWakeMode()">Handsfree "Billa": ON</button>
+        <button id="ttsToggleBtn" class="btn btn-active" onclick="toggleTTS()">Voice Reply: ON</button>
+        <button class="btn btn-primary" onclick="openSettings()">Setup &amp; Mobile</button>
+        <button id="logoutBtn" class="btn" onclick="logoutAccount()" title="Logout">Logout</button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="card orb-section">
+        <div id="orbWrap" class="orb-wrap" onclick="triggerSingleListen()" title="Tap to talk to Billa">
+          <div class="orb-ring"></div>
+          <div class="orb-core">
+            <div class="orb-name">BILLA</div>
+            <div id="orbState" class="orb-state">Tap to Speak</div>
+          </div>
+        </div>
+
+        <div class="transcript-box">
+          <div class="transcript-label">Aapne Bola / Command</div>
+          <div id="userTranscript" class="transcript-user">Handsfree ON — bas "Billa..." boliye!</div>
+          <div class="transcript-label">Billa Reply</div>
+          <div id="billaReply" class="transcript-reply">Pranam! Main Billa hoon. Pankha, Android TV ya AC control karne ke liye boliye.</div>
+        </div>
+
+        <form class="cmd-form" onsubmit="submitTextCommand(event)">
+          <input id="textCmd" class="cmd-input" placeholder='Type/Speak: "Billa TV channel change kar da"' />
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+
+        <div class="sample-chips">
+          <span class="chip bho" onclick="sendCommand('Billa pankha chalu kar da')">Billa pankha chalu kar da</span>
+          <span class="chip bho" onclick="sendCommand('बिल्ला लाइट बार द')">बिल्ला लाइट बार द</span>
+          <span class="chip bho" onclick="sendCommand('Billa TV par Kesariya song bajao')">TV YouTube Song</span>
+          <span class="chip bho" onclick="sendCommand('Billa Patna ka mausam batao')">Mausam Weather</span>
+          <span class="chip bho" onclick="sendCommand('Billa ek joke sunao')">Joke Sunao</span>
+          <span class="chip" onclick="sendCommand('Billa 10 second baad fan band kar da')">10s baad Fan OFF</span>
+          <span class="chip bho" onclick="sendCommand('Billa geyser on kar da')">Geyser ON</span>
+          <span class="chip bho" onclick="sendCommand('Billa sab band kar da')">Sab band kar da</span>
+        </div>
+      </div>
+
+      <div>
+        <!-- Room Switcher, Smart Scenes & Active Timers Bar -->
+        <div class="card" style="padding:12px 16px; margin-bottom:16px; display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <span class="dev-sub" style="font-weight:700; color:#e2e8f0;">Room:</span>
+              <button id="roomBtn_bedroom" class="chip" onclick="selectRoom('bedroom')">Bedroom</button>
+              <button id="roomBtn_hall" class="chip" onclick="selectRoom('hall')">Hall</button>
+              <button id="roomBtn_kitchen" class="chip" onclick="selectRoom('kitchen')">Kitchen</button>
+            </div>
+            <div id="activeTimerBox" style="display:none; align-items:center; gap:8px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); border-radius:999px; padding:4px 12px; font-size:12.5px;">
+              <span id="activeTimerText" style="color:#7dd3fc; font-weight:700;">Timer 00:00</span>
+              <button class="chip" style="padding:2px 8px;" onclick="cancelVoiceTimer()">Cancel</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <span class="dev-sub" style="font-weight:700; color:#e2e8f0;">Smart Scenes:</span>
+            <button class="chip" onclick="deviceAction('scene','movie',{})">Movie Mode</button>
+            <button class="chip" onclick="deviceAction('scene','good_night',{})">Good Night</button>
+            <button class="chip" onclick="deviceAction('scene','good_morning',{})">Good Morning</button>
+            <button class="chip" onclick="deviceAction('scene','party',{})">Party Mode</button>
+            <span id="customSceneBtns" style="display:inline-flex; flex-wrap:wrap; gap:8px;"></span>
+            <button class="chip" style="border-style:dashed;" onclick="openAutomationTab()">+ Custom Scene / Schedule</button>
+          </div>
+
+          <div id="delayedTasksBar" style="display:none; flex-wrap:wrap; align-items:center; gap:8px;"></div>
+        </div>
+
+        <div class="devices-grid">
+          <div id="fanCard" class="dev-card">
+            <div class="dev-head">
+              <div>
+                <div id="fanName" class="dev-title">Smart Ceiling Fan</div>
+                <div id="fanSub" class="dev-sub">Speed 3 • Sleep OFF</div>
+              </div>
+              <span id="fanModeBadge" class="badge sim">Simulator</span>
+            </div>
+
+            <div class="fan-visual">
+              <svg id="fanSvg" class="fan-svg" viewBox="0 0 100 100" fill="currentColor">
+                <circle cx="50" cy="50" r="10" />
+                <path d="M50 40 C42 15, 58 8, 56 38 Z" />
+                <path d="M58 54 C84 52, 88 68, 56 60 Z" />
+                <path d="M42 54 C16 68, 12 52, 44 48 Z" />
+              </svg>
+            </div>
+
+            <div class="btn-row">
+              <button id="fanOnBtn" class="mini-btn" onclick="deviceAction('fan','on')">Power ON</button>
+              <button id="fanOffBtn" class="mini-btn" onclick="deviceAction('fan','off')">Power OFF</button>
+              <button class="mini-btn" onclick="syncFan()">Sync</button>
+            </div>
+
+            <div>
+              <div class="dev-sub" style="margin-bottom:6px;">Speed (1 - 6)</div>
+              <div class="speed-row" id="speedBtns">
+                <button class="spd-btn" onclick="deviceAction('fan','set_speed',{speed:1})">1</button>
+                <button class="spd-btn" onclick="deviceAction('fan','set_speed',{speed:2})">2</button>
+                <button class="spd-btn" onclick="deviceAction('fan','set_speed',{speed:3})">3</button>
+                <button class="spd-btn" onclick="deviceAction('fan','set_speed',{speed:4})">4</button>
+                <button class="spd-btn" onclick="deviceAction('fan','set_speed',{speed:5})">5</button>
+                <button class="spd-btn" onclick="deviceAction('fan','set_speed',{speed:6})">6</button>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button id="fanSleepBtn" class="mini-btn" onclick="toggleFanSleep()">Sleep: OFF</button>
+              <button id="fanLedBtn" class="mini-btn" onclick="toggleFanLed()">LED: OFF</button>
+              <button id="fanSwingBtn" class="mini-btn" onclick="toggleFanSwing()">Swing: OFF</button>
+              <button id="fanRevBtn" class="mini-btn" onclick="toggleFanReverse()">Rev: OFF</button>
+            </div>
+          </div>
+
+          <div id="tvCard" class="dev-card">
+            <div class="dev-head">
+              <div>
+                <div id="tvName" class="dev-title">Living Room Android TV</div>
+                <div id="tvSub" class="dev-sub">CH 101 • Live TV</div>
+              </div>
+              <span id="tvModeBadge" class="badge sim">Simulator</span>
+            </div>
+
+            <div id="tvVolReadout" class="big-readout">Vol 25</div>
+
+            <div class="btn-row">
+              <button id="tvOnBtn" class="mini-btn" onclick="deviceAction('tv','on')">TV ON</button>
+              <button id="tvOffBtn" class="mini-btn" onclick="deviceAction('tv','off')">TV OFF</button>
+              <button id="tvMuteBtn" class="mini-btn" onclick="toggleTvMute()">Mute</button>
+            </div>
+            <div class="btn-row">
+              <button class="mini-btn" onclick="deviceAction('tv','volume_down',{delta:-5})">Vol -</button>
+              <button class="mini-btn" onclick="deviceAction('tv','volume_up',{delta:5})">Vol +</button>
+              <button class="mini-btn" onclick="deviceAction('tv','channel_down',{})">CH -</button>
+              <button class="mini-btn" onclick="deviceAction('tv','channel_up',{})">CH +</button>
+            </div>
+            <div class="btn-row">
+              <button class="mini-btn" onclick="deviceAction('tv','play_pause',{})">Play/Pause</button>
+              <button class="mini-btn" onclick="deviceAction('tv','back',{})">Back</button>
+              <button class="mini-btn" onclick="deviceAction('tv','home',{})">Home</button>
+            </div>
+            <div class="btn-row">
+              <button class="mini-btn" onclick="deviceAction('tv','open_app',{app:'YouTube'})">YouTube</button>
+              <button class="mini-btn" onclick="deviceAction('tv','open_app',{app:'Netflix'})">Netflix</button>
+              <button class="mini-btn" onclick="deviceAction('tv','open_app',{app:'Hotstar'})">Hotstar</button>
+              <button class="mini-btn" onclick="deviceAction('tv','open_app',{app:'JioCinema'})">JioCinema</button>
+            </div>
+            <div class="btn-row">
+              <button class="mini-btn on" onclick="openTvRemote()">Remote Touchpad &amp; Keys</button>
+              <button id="tvLockBtn" class="mini-btn" onclick="toggleTvLock()">Kids Lock: OFF</button>
+              <button class="mini-btn" onclick="scheduleTvAutoLock(3600)">1h Lock</button>
+            </div>
+            <div id="tvQuickChannels" class="btn-row" style="margin-top:4px;"></div>
+          </div>
+
+          <div id="acCard" class="dev-card">
+            <div class="dev-head">
+              <div>
+                <div class="dev-title">Bedroom Split AC</div>
+                <div id="acSub" class="dev-sub">Mode: Cool</div>
+              </div>
+              <span id="acModeBadge" class="badge sim">Simulator</span>
+            </div>
+
+            <div id="acTempReadout" class="big-readout">24°C</div>
+
+            <input id="acSlider" type="range" min="16" max="30" value="24"
+              oninput="document.getElementById('acTempReadout').innerText=this.value+'°C'"
+              onchange="deviceAction('ac','set_temp',{temperature:Number(this.value)})" />
+
+            <div class="btn-row">
+              <button id="acOnBtn" class="mini-btn" onclick="deviceAction('ac','on')">AC ON</button>
+              <button id="acOffBtn" class="mini-btn" onclick="deviceAction('ac','off')">AC OFF</button>
+            </div>
+            <div class="btn-row">
+              <button class="mini-btn" onclick="deviceAction('ac','temp_down',{delta:-1})">-1°C Cool</button>
+              <button class="mini-btn" onclick="deviceAction('ac','temp_up',{delta:1})">+1°C</button>
+              <button class="mini-btn" onclick="deviceAction('ac','set_mode',{mode:'sleep'})">Sleep</button>
+            </div>
+          </div>
+
+          <!-- Room Smart Light Card -->
+          <div id="lightCard" class="dev-card">
+            <div class="dev-head">
+              <div>
+                <div id="lightName" class="dev-title">Room Smart Light</div>
+                <div id="lightSub" class="dev-sub">80% • Warm</div>
+              </div>
+              <span id="lightModeBadge" class="badge sim">Simulator</span>
+            </div>
+
+            <div id="lightReadout" class="big-readout" style="display:flex; align-items:center; justify-content:center; gap:10px;">
+              <span id="lightBulbDot" style="width:22px; height:22px; border-radius:50%; background:#475569; display:inline-block; box-shadow:0 0 12px transparent;"></span>
+              <span id="lightPctText">OFF</span>
+            </div>
+
+            <input id="lightSlider" type="range" min="10" max="100" value="80"
+              oninput="document.getElementById('lightPctText').innerText=this.value+'%'"
+              onchange="deviceAction('light','set_brightness',{brightness:Number(this.value)})" />
+
+            <div class="btn-row">
+              <button id="lightOnBtn" class="mini-btn" onclick="deviceAction('light','on')">Light ON</button>
+              <button id="lightOffBtn" class="mini-btn" onclick="deviceAction('light','off')">Light OFF</button>
+              <button class="mini-btn" onclick="testDeviceSyncLight()">Test</button>
+            </div>
+            <div class="btn-row">
+              <button class="mini-btn" onclick="deviceAction('light','set_color',{color:'warm'})">Warm</button>
+              <button class="mini-btn" onclick="deviceAction('light','set_color',{color:'cool'})">Cool</button>
+              <button class="mini-btn" onclick="deviceAction('light','set_color',{color:'blue'})">Blue</button>
+              <button class="mini-btn" onclick="deviceAction('light','set_color',{color:'red'})">Red</button>
+              <button class="mini-btn" onclick="deviceAction('light','set_color',{color:'purple'})">Purple</button>
+            </div>
+          </div>
+
+          <!-- Smart Plug / Geyser / Motor Card -->
+          <div id="plugCard" class="dev-card">
+            <div class="dev-head">
+              <div>
+                <div id="plugName" class="dev-title">Smart Plug / Geyser</div>
+                <div id="plugSub" class="dev-sub">OFF • Simulator</div>
+              </div>
+              <span id="plugModeBadge" class="badge sim">Simulator</span>
+            </div>
+
+            <div id="plugStateText" class="big-readout">OFF</div>
+
+            <div class="btn-row">
+              <button id="plugOnBtn" class="mini-btn" onclick="deviceAction('plug','on')">Plug ON</button>
+              <button id="plugOffBtn" class="mini-btn" onclick="deviceAction('plug','off')">Plug OFF</button>
+              <button class="mini-btn" onclick="testDeviceQuick('plug')">Test</button>
+            </div>
+            <div class="btn-row">
+              <button class="mini-btn" onclick="schedulePlugAutoOff(900)">ON + 15m Off</button>
+              <button class="mini-btn" onclick="schedulePlugAutoOff(1200)">ON + 20m Off</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="dev-head" style="margin-bottom:10px;">
+            <div class="dev-title">Voice &amp; Command History</div>
+            <span class="dev-sub">Supports: Hindi, English &amp; Bhojpuri</span>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Setup Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="dev-head">
+        <h2>Devices, Mobile &amp; Security Setup</h2>
+        <button class="btn" onclick="closeSettings()">Close</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('atomberg', this)">1. Fan (Any Brand)</button>
+        <button class="tab-btn" onclick="switchTab('androidtv', this)">2. Android TV</button>
+        <button class="tab-btn" onclick="switchTab('acir', this)">3. AC / Bridges</button>
+        <button class="tab-btn" onclick="switchTab('light', this)">4. Room Light</button>
+        <button class="tab-btn" onclick="switchTab('plug', this)">5. Plug / Geyser</button>
+        <button id="tabBtnAuto" class="tab-btn" onclick="switchTab('auto', this)">6. Automation &amp; AI</button>
+        <button class="tab-btn" onclick="switchTab('mobile', this)">7. Mobile &amp; Account</button>
+      </div>
+
+      <div id="tab-atomberg" class="tab-pane active">
+        <div class="field">
+          <label>Select Fan Type / Brand Driver</label>
+          <select id="cfgFanDriver" class="pill-select" style="width:100%;" onchange="toggleFanDriverFields()">
+            <option value="auto">Auto Detect</option>
+            <option value="simulator">Simulator (Demo Mode)</option>
+            <option value="atomberg">Atomberg Smart Fan (Cloud API)</option>
+            <option value="broadlink_ir">Any IR Remote Fan (Orient / Crompton / Havells / Usha via Broadlink)</option>
+            <option value="home_assistant">Home Assistant Fan (Tuya / SmartLife / Wipro / Any Smart Switch)</option>
+            <option value="tasmota">Tasmota / ESP8266 / ESP32 Wi-Fi Switch &amp; Regulator</option>
+            <option value="webhook">Custom Fan Webhook URL</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Fan Name (Display Label)</label>
+          <input id="cfgFanName" placeholder="e.g. Bedroom Ceiling Fan" />
+        </div>
+
+        <div id="fanSecAtomberg">
+          <div class="steps-box">
+            <strong>Atomberg Fan:</strong> Atomberg Home app → Settings → Developer Mode se API Key &amp; Refresh Token paste karein.
+          </div>
+          <div class="field">
+            <label>Atomberg API Key (x-api-key)</label>
+            <input id="cfgApiKey" placeholder="Paste Atomberg API Key (leave blank to keep saved)" />
+          </div>
+          <div class="field">
+            <label>Atomberg Refresh Token</label>
+            <input id="cfgRefreshToken" placeholder="Paste Atomberg Refresh Token (leave blank to keep saved)" />
+          </div>
+          <div class="field">
+            <label>Atomberg Device ID (optional - auto-detects first fan)</label>
+            <input id="cfgDeviceId" placeholder="e.g. 6867258b9d78" />
+          </div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="btn btn-primary" onclick="saveAtombergConfig(true)">Connect Atomberg Fan</button>
+          </div>
+        </div>
+
+        <div id="fanSecIR" style="display:none;">
+          <div class="steps-box">
+            <strong>Any IR Remote Fan (Broadlink RM4):</strong> Scan dabayein, Broadlink IP check karein, aur fan remote ke buttons learn karein.
+          </div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn" onclick="discoverBroadlink()">Scan Broadlink IR</button>
+          </div>
+          <div class="field">
+            <label>Broadlink IR Blaster IP (optional)</label>
+            <input id="cfgFanBroadlinkHost" placeholder="Auto-discovered or e.g. 192.168.1.50" oninput="document.getElementById('cfgBroadlinkHost').value=this.value" />
+          </div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="mini-btn" onclick="learnIR('fan_on')">Fan ON</button>
+            <button class="mini-btn" onclick="learnIR('fan_off')">Fan OFF</button>
+            <button class="mini-btn" onclick="learnIR('fan_speed_1')">Spd 1</button>
+            <button class="mini-btn" onclick="learnIR('fan_speed_2')">Spd 2</button>
+            <button class="mini-btn" onclick="learnIR('fan_speed_3')">Spd 3</button>
+            <button class="mini-btn" onclick="learnIR('fan_speed_4')">Spd 4</button>
+            <button class="mini-btn" onclick="learnIR('fan_speed_5')">Spd 5</button>
+            <button class="mini-btn" onclick="learnIR('fan_speed_6')">Spd 6</button>
+            <button class="mini-btn" onclick="learnIR('fan_speed_up')">Spd +</button>
+            <button class="mini-btn" onclick="learnIR('fan_speed_down')">Spd -</button>
+            <button class="mini-btn" onclick="learnIR('fan_sleep')">Sleep</button>
+            <button class="mini-btn" onclick="learnIR('fan_timer')">Timer</button>
+            <button class="mini-btn" onclick="learnIR('fan_led')">LED</button>
+            <button class="mini-btn" onclick="learnIR('fan_swing')">Swing</button>
+            <button class="mini-btn" onclick="learnIR('fan_reverse')">Reverse</button>
+          </div>
+        </div>
+
+        <div id="fanSecHA" style="display:none;">
+          <div class="field">
+            <label>Home Assistant Fan/Switch Entity (e.g. fan.bedroom_fan or switch.fan)</label>
+            <input id="cfgHaFan" placeholder="fan.bedroom_fan" />
+          </div>
+          <div class="dev-sub" style="margin-bottom:10px;">(Home Assistant URL aur Token Tab 3 me save karein.)</div>
+        </div>
+
+        <div id="fanSecTasmota" style="display:none;">
+          <div class="field">
+            <label>Tasmota / ESP Local IP URL</label>
+            <input id="cfgTasmotaUrl" placeholder="e.g. http://192.168.1.70" />
+          </div>
+        </div>
+
+        <div id="fanSecWebhook" style="display:none;">
+          <div class="field">
+            <label>Custom Fan Webhook URL</label>
+            <input id="cfgFanWebhook" placeholder="http://192.168.1.80:8080/fan" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveFanDriverConfig()">Save Fan Driver</button>
+          <button class="btn" onclick="testDevice('fan')">Test Fan</button>
+        </div>
+      </div>
+
+      <div id="tab-androidtv" class="tab-pane">
+        <div class="steps-box">
+          <strong>Android TV Wi-Fi Connect Steps (Zero Extra Hardware):</strong><br />
+          1. TV me <b>Settings → Device Preferences / System → About → Build</b> par 7 baar OK dabayein.<br />
+          2. <b>Developer Options → USB / Network Debugging</b> ON karein.<br />
+          3. <b>Scan Wi-Fi</b> click karein ya TV IP daal kar <b>Connect &amp; Pair</b> karein → TV par <b>Always Allow</b> OK karein.
+        </div>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn" onclick="scanAndroidTV()">Scan Wi-Fi for Android TV</button>
+        </div>
+        <div id="tvScanResults" class="dev-sub" style="margin-bottom:10px;"></div>
+        <div class="field">
+          <label>Android TV IP Address</label>
+          <input id="cfgTvHost" placeholder="e.g. 192.168.1.45" />
+        </div>
+        <div class="field">
+          <label>ADB Port (default 5555) &amp; MAC (auto-detected for Wake-on-LAN)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="cfgTvPort" value="5555" style="max-width:110px;" />
+            <input id="cfgTvMac" placeholder="AA:BB:CC:DD:EE:FF (auto-filled)" />
+          </div>
+        </div>
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button class="btn btn-primary" onclick="saveAndroidTVConfig(true)">Connect &amp; Pair Android TV</button>
+          <button class="btn" onclick="testDevice('tv')">Test TV</button>
+          <button class="btn" onclick="saveAndroidTVConfig(false)">Simulator Mode</button>
+        </div>
+
+        <hr style="border-color: rgba(148,163,184,0.16); margin: 12px 0;" />
+        <div class="dev-sub" style="margin-bottom:6px; font-weight:700; color:#e2e8f0;">Favorite TV Channels (Voice &amp; Quick Tap):</div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <input id="cfgChName" placeholder="Channel Name (e.g. Sony Sab)" style="flex:1 1 150px; background:#060a14; color:#e2e8f0; border:1px solid var(--border); border-radius:10px; padding:8px;" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTvChannel();}" />
+          <input id="cfgChNum" type="number" placeholder="No." style="width:95px; background:#060a14; color:#e2e8f0; border:1px solid var(--border); border-radius:10px; padding:8px;" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTvChannel();}" />
+          <button class="btn btn-primary" onclick="saveTvChannel()">Add</button>
+        </div>
+        <div id="tvChannelsList"></div>
+      </div>
+
+      <div id="tab-acir" class="tab-pane">
+        <div class="steps-box">
+          <strong>AC Control Options:</strong><br />
+          • <b>Broadlink RM4 IR Blaster:</b> Wi-Fi Scan karein → Learn button dabakar AC remote press karein.<br />
+          • <b>Ya Home Assistant / Webhook:</b> Apna Home Assistant URL + Token + Entity ID save karein.
+        </div>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn" onclick="discoverBroadlink()">Scan Broadlink IR</button>
+          <button class="btn btn-primary" onclick="saveBroadlinkConfig(true)">Enable Broadlink IR</button>
+          <button class="btn" onclick="testDevice('ac')">Test AC</button>
+          <button class="btn" onclick="saveBroadlinkConfig(false)">Disable</button>
+        </div>
+        <div class="field">
+          <label>Broadlink IR Blaster IP (optional)</label>
+          <input id="cfgBroadlinkHost" placeholder="Auto-discovered or e.g. 192.168.1.50" />
+        </div>
+        <div class="dev-sub" style="margin-bottom:6px;">Learn AC Remote IR Slots:</div>
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button class="mini-btn" onclick="learnIR('ac_on')">Learn AC ON</button>
+          <button class="mini-btn" onclick="learnIR('ac_off')">Learn AC OFF</button>
+          <button class="mini-btn" onclick="learnIR('ac_16')">16°C</button>
+          <button class="mini-btn" onclick="learnIR('ac_18')">18°C</button>
+          <button class="mini-btn" onclick="learnIR('ac_20')">20°C</button>
+          <button class="mini-btn" onclick="learnIR('ac_22')">22°C</button>
+          <button class="mini-btn" onclick="learnIR('ac_24')">24°C</button>
+          <button class="mini-btn" onclick="learnIR('ac_25')">25°C</button>
+          <button class="mini-btn" onclick="learnIR('ac_26')">26°C</button>
+          <button class="mini-btn" onclick="learnIR('ac_28')">28°C</button>
+        </div>
+        <div class="dev-sub" style="margin-bottom:6px;">Optional: Learn Non-Smart / IR TV Remote Buttons (Broadlink):</div>
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button class="mini-btn" onclick="learnIR('tv_on')">TV ON</button>
+          <button class="mini-btn" onclick="learnIR('tv_off')">TV OFF</button>
+          <button class="mini-btn" onclick="learnIR('tv_vol_up')">Vol +</button>
+          <button class="mini-btn" onclick="learnIR('tv_vol_down')">Vol -</button>
+          <button class="mini-btn" onclick="learnIR('tv_mute')">Mute</button>
+          <button class="mini-btn" onclick="learnIR('tv_ch_up')">CH +</button>
+          <button class="mini-btn" onclick="learnIR('tv_ch_down')">CH -</button>
+        </div>
+        <div id="learnedSlotsInfo" class="dev-sub" style="margin-bottom:12px;"></div>
+        <hr style="border-color: rgba(148,163,184,0.16); margin: 12px 0;" />
+        <div class="field">
+          <label>Home Assistant URL (optional)</label>
+          <input id="cfgHaUrl" placeholder="http://homeassistant.local:8123" />
+        </div>
+        <div class="field">
+          <label>Home Assistant Long-Lived Access Token</label>
+          <input id="cfgHaToken" placeholder="Leave blank to keep saved" />
+        </div>
+        <div class="field">
+          <label>Home Assistant AC Entity / TV Entity</label>
+          <div style="display:flex; gap:8px;">
+            <input id="cfgHaAc" placeholder="climate.bedroom_ac" />
+            <input id="cfgHaTv" placeholder="media_player.living_room_tv" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Custom Webhook URLs (AC / TV)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="cfgAcWebhook" placeholder="AC webhook URL" />
+            <input id="cfgTvWebhook" placeholder="TV webhook URL" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="saveBridgesConfig()">Save HA &amp; Webhook Settings</button>
+      </div>
+
+      <div id="tab-light" class="tab-pane">
+        <div class="field">
+          <label>Select Room Light / Smart Bulb Driver</label>
+          <select id="cfgLightDriver" class="pill-select" style="width:100%;" onchange="toggleLightDriverFields()">
+            <option value="auto">Auto Detect</option>
+            <option value="simulator">Simulator (Demo Mode)</option>
+            <option value="home_assistant">Home Assistant Bulb / Switch (Wipro / Syska / Philips / Tuya)</option>
+            <option value="tasmota">Tasmota / ESP Smart Bulb / Relay (Local Wi-Fi)</option>
+            <option value="broadlink_ir">IR Remote Bulb / LED Strip (Broadlink RM4)</option>
+            <option value="webhook">Custom Light Webhook URL</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Light Name</label>
+          <input id="cfgLightName" placeholder="e.g. Bedroom Ceiling Light" />
+        </div>
+        <div id="lightSecHA" style="display:none;">
+          <div class="field">
+            <label>Home Assistant Light/Switch Entity (e.g. light.bedroom_bulb)</label>
+            <input id="cfgHaLight" placeholder="light.bedroom_bulb" />
+          </div>
+          <div class="dev-sub" style="margin-bottom:10px;">(Home Assistant URL &amp; Token Tab 3 me save karein.)</div>
+        </div>
+        <div id="lightSecTasmota" style="display:none;">
+          <div class="field">
+            <label>Tasmota Smart Bulb / Switch IP URL</label>
+            <input id="cfgLightTasmotaUrl" placeholder="e.g. http://192.168.1.75" />
+          </div>
+        </div>
+        <div id="lightSecIR" style="display:none;">
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="mini-btn" onclick="learnIR('light_on')">Light ON</button>
+            <button class="mini-btn" onclick="learnIR('light_off')">Light OFF</button>
+            <button class="mini-btn" onclick="learnIR('light_bright')">Bright +</button>
+            <button class="mini-btn" onclick="learnIR('light_dim')">Dim -</button>
+            <button class="mini-btn" onclick="learnIR('light_warm')">Warm</button>
+            <button class="mini-btn" onclick="learnIR('light_cool')">Cool</button>
+            <button class="mini-btn" onclick="learnIR('light_red')">Red</button>
+            <button class="mini-btn" onclick="learnIR('light_blue')">Blue</button>
+            <button class="mini-btn" onclick="learnIR('light_green')">Green</button>
+          </div>
+        </div>
+        <div id="lightSecWebhook" style="display:none;">
+          <div class="field">
+            <label>Custom Light Webhook URL</label>
+            <input id="cfgLightWebhook" placeholder="http://192.168.1.80:8080/light" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveLightDriverConfig()">Save Light Driver</button>
+          <button class="btn" onclick="testDevice('light')">Test Light</button>
+        </div>
+      </div>
+
+      <div id="tab-plug" class="tab-pane">
+        <div class="field">
+          <label>Smart Plug / Geyser / Water Motor Driver</label>
+          <select id="cfgPlugDriver" class="pill-select" style="width:100%;" onchange="togglePlugDriverFields()">
+            <option value="auto">Auto Detect</option>
+            <option value="simulator">Simulator (Demo Mode)</option>
+            <option value="home_assistant">Home Assistant Plug / Switch (Wipro / TP-Link / Tuya / Sonoff)</option>
+            <option value="tasmota">Tasmota / ESP Smart Plug (Local Wi-Fi)</option>
+            <option value="webhook">Custom Plug Webhook URL</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Plug / Appliance Name</label>
+          <input id="cfgPlugName" placeholder="e.g. Bathroom Geyser / Water Motor" />
+        </div>
+        <div id="plugSecHA" style="display:none;">
+          <div class="field">
+            <label>Home Assistant Switch Entity (e.g. switch.geyser_plug)</label>
+            <input id="cfgHaPlug" placeholder="switch.geyser_plug" />
+          </div>
+        </div>
+        <div id="plugSecTasmota" style="display:none;">
+          <div class="field">
+            <label>Tasmota Smart Plug Wi-Fi IP URL</label>
+            <input id="cfgPlugTasmotaUrl" placeholder="e.g. http://192.168.1.85" />
+          </div>
+        </div>
+        <div id="plugSecWebhook" style="display:none;">
+          <div class="field">
+            <label>Custom Plug Webhook URL</label>
+            <input id="cfgPlugWebhook" placeholder="http://192.168.1.80:8080/plug" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="savePlugDriverConfig()">Save Plug Driver</button>
+          <button class="btn" onclick="testDevice('plug')">Test Plug</button>
+        </div>
+      </div>
+
+      <div id="tab-auto" class="tab-pane">
+        <div class="steps-box">
+          <strong>Daily Auto-Schedule (24h HH:MM):</strong> Roz fixed time par Fan, Light, AC, TV ya Geyser apne aap ON/OFF karwayein.
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <input id="schedTime" type="time" value="07:00" style="max-width:125px; background:var(--panel-2); color:#e2e8f0; border:1px solid var(--border); border-radius:10px; padding:8px;" />
+          <select id="schedRoom" class="pill-select">
+            <option value="bedroom">Bedroom</option>
+            <option value="hall">Hall</option>
+            <option value="kitchen">Kitchen</option>
+          </select>
+          <select id="schedDevice" class="pill-select">
+            <option value="fan">Fan</option>
+            <option value="light">Light</option>
+            <option value="ac">AC</option>
+            <option value="tv">TV</option>
+            <option value="plug">Plug / Geyser</option>
+          </select>
+          <select id="schedAction" class="pill-select">
+            <option value="on">Turn ON</option>
+            <option value="off">Turn OFF</option>
+          </select>
+          <button class="btn btn-primary" onclick="addDailySchedule()">Add Schedule</button>
+        </div>
+        <div id="schedulesList" style="margin-bottom:14px;"></div>
+
+        <hr style="border-color: rgba(148,163,184,0.16); margin: 12px 0;" />
+        <div class="steps-box">
+          <strong>Custom Scene Builder:</strong> Apna voice scene banayein (jaise "Study Mode", "Pooja Mode").
+        </div>
+        <div class="field">
+          <label>Custom Scene Name</label>
+          <input id="sceneBuilderName" placeholder="e.g. Study Mode" />
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <select id="scFanAct" class="pill-select"><option value="">Fan: Skip</option><option value="on">Fan ON</option><option value="off">Fan OFF</option></select>
+          <select id="scLightAct" class="pill-select"><option value="">Light: Skip</option><option value="on">Light ON</option><option value="off">Light OFF</option></select>
+          <select id="scAcAct" class="pill-select"><option value="">AC: Skip</option><option value="on">AC ON</option><option value="off">AC OFF</option></select>
+          <select id="scTvAct" class="pill-select"><option value="">TV: Skip</option><option value="on">TV ON</option><option value="off">TV OFF</option></select>
+          <select id="scPlugAct" class="pill-select"><option value="">Plug: Skip</option><option value="on">Plug ON</option><option value="off">Plug OFF</option></select>
+          <button class="btn btn-primary" onclick="saveCustomScene()">Save Scene</button>
+        </div>
+        <div id="customScenesList" style="margin-bottom:14px;"></div>
+
+        <hr style="border-color: rgba(148,163,184,0.16); margin: 12px 0;" />
+        <div class="steps-box">
+          <strong>Weather &amp; Optional AI Q&amp;A Brain:</strong> Weather free chalta hai (Open-Meteo). General sawalon ke liye optional Gemini ya OpenAI key daalein.
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <input id="cfgAiCity" placeholder="Default Weather City (e.g. Patna)" style="flex:1 1 160px; background:#060a14; color:#e2e8f0; border:1px solid var(--border); border-radius:10px; padding:8px;" />
+          <select id="cfgAiProvider" class="pill-select">
+            <option value="gemini">Google Gemini (Free Tier)</option>
+            <option value="openai">OpenAI ChatGPT</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>AI API Key (optional — leave blank to keep saved)</label>
+          <input id="cfgAiKey" placeholder="Paste Gemini or OpenAI API key" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveAiConfig(false)">Save Weather &amp; AI Settings</button>
+          <button class="btn" onclick="saveAiConfig(true)">Clear AI Key</button>
+        </div>
+      </div>
+
+      <div id="tab-mobile" class="tab-pane">
+        <div class="steps-box">
+          <strong>Logged In Account:</strong> <span id="accountBadge">Loading...</span><br /><br />
+          <strong>Mobile Chrome se Kaise Chalayein (Same Wi-Fi):</strong><br />
+          1. Phone aur PC ko <b>same Wi-Fi</b> par rakhein aur PC par <b>Start_Billa_Mobile.bat</b> chalayein.<br />
+          2. Phone ke Chrome me neeche wala <b>HTTPS URL</b> kholein.<br />
+          3. Pehli baar warning aane par <b>Advanced → Proceed</b> tap karein.<br />
+          4. Chrome menu (⋮) → <b>Add to Home Screen / Install App</b> karein.
+        </div>
+        <div class="field">
+          <label>Mobile Wi-Fi URL(s)</label>
+          <div id="mobileUrlsList"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="logoutAccount()">Logout / Switch Account</button>
+        </div>
+      </div>
+
+      <div id="settingsStatus" class="status-msg"></div>
+    </div>
+  </div>
+
+  <!-- TV Smart Remote & Touchpad Modal -->
+  <div id="tvRemoteModal" class="modal-backdrop">
+    <div class="modal" style="max-width:440px;">
+      <div class="dev-head" style="margin-bottom:12px;">
+        <h2>TV Smart Remote &amp; Touchpad</h2>
+        <button class="btn" onclick="closeTvRemote()">Close</button>
+      </div>
+
+      <div id="tvTouchpad" style="border:1px dashed rgba(56,189,248,0.45); background:rgba(15,23,42,0.8); border-radius:16px; padding:22px 14px; text-align:center; margin-bottom:12px; user-select:none; touch-action:none; cursor:pointer;">
+        <div id="tvPadStatus" style="font-size:13px; color:#7dd3fc; font-weight:700;">SWIPE TOUCHPAD</div>
+        <div class="dev-sub">Swipe Up / Down / Left / Right • Tap for OK</div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:250px; margin:0 auto 14px;">
+        <div></div>
+        <button class="mini-btn" onclick="deviceAction('tv','dpad_up')">▲ UP</button>
+        <div></div>
+        <button class="mini-btn" onclick="deviceAction('tv','dpad_left')">◀ LEFT</button>
+        <button class="mini-btn on" onclick="deviceAction('tv','ok')">OK</button>
+        <button class="mini-btn" onclick="deviceAction('tv','dpad_right')">RIGHT ▶</button>
+        <div></div>
+        <button class="mini-btn" onclick="deviceAction('tv','dpad_down')">▼ DOWN</button>
+        <div></div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:12px;">
+        <button class="mini-btn" onclick="deviceAction('tv','back')">Back</button>
+        <button class="mini-btn" onclick="deviceAction('tv','home')">Home</button>
+        <button class="mini-btn" onclick="deviceAction('tv','play_pause')">Play / Pause</button>
+        <button class="mini-btn" onclick="deviceAction('tv','volume_down',{delta:-5})">Vol -</button>
+        <button class="mini-btn" onclick="deviceAction('tv','volume_up',{delta:5})">Vol +</button>
+      </div>
+
+      <div class="field">
+        <label>Type on TV Keyboard (YouTube / Search Box)</label>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <input id="tvTypeInput" placeholder="Type text for TV..." style="flex:1 1 160px;" enterkeyhint="send" onkeydown="if(event.key==='Enter'){event.preventDefault();sendTvText();}" />
+          <button class="btn btn-primary" onclick="sendTvText()">Type</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Search &amp; Play on OTT App</label>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <select id="tvOttApp" class="pill-select">
+            <option value="YouTube">YouTube</option>
+            <option value="Hotstar">Hotstar</option>
+            <option value="JioCinema">JioCinema</option>
+            <option value="Netflix">Netflix</option>
+            <option value="Prime Video">Prime Video</option>
+            <option value="Spotify">Spotify</option>
+          </select>
+          <input id="tvOttQuery" placeholder="Song / Movie / Match..." style="flex:1 1 140px;" enterkeyhint="search" onkeydown="if(event.key==='Enter'){event.preventDefault();searchOttOnTv();}" />
+          <button class="btn btn-primary" onclick="searchOttOnTv()">Play</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let appState = null;
+    let appConfig = null;
+    let ttsEnabled = true;
+    let wakeMode = true;
+    let recognition = null;
+    let isListening = false;
+    let isSpeaking = false;
+    let awaitingCommandAfterWake = false;
+    let commandWindowTimer = null;
+    let restartTimer = null;
+    let speechSafetyTimer = null;
+    let wakeAckTimer = null;
+    let pendingFragment = '';
+    let wakeLockObj = null;
+    let audioCtx = null;
+    let activeTimerInterval = null;
+    let activeTimerRemaining = 0;
+
+    const WAKE_REGEX = /(?:^|[\s,.:;!?])(billa|bila|beela|villa|bella|बिल्ला|बिला|बीला|बिल्लू|वीला)(?:$|[\s,.:;!?।])/i;
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    async function acquireWakeLock() {
+      if (!wakeMode || !('wakeLock' in navigator)) return;
+      try {
+        if (!wakeLockObj) {
+          wakeLockObj = await navigator.wakeLock.request('screen');
+          wakeLockObj.addEventListener('release', () => { wakeLockObj = null; });
+        }
+      } catch (e) {}
+    }
+
+    function releaseWakeLock() {
+      if (wakeLockObj) {
+        try { wakeLockObj.release(); } catch (e) {}
+        wakeLockObj = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && wakeMode) {
+        acquireWakeLock();
+        if (!isListening && !isSpeaking) startWakeLoop();
+      }
+    });
+
+    function playChime(freq = 660) {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.35, audioCtx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.24);
+      } catch (e) {}
+    }
+
+    function setOrbMode(mode, label) {
+      const wrap = document.getElementById('orbWrap');
+      wrap.classList.remove('listening', 'speaking', 'wake');
+      if (mode) wrap.classList.add(mode);
+      document.getElementById('orbState').innerText = label;
+    }
+
+    function pauseRecognitionForSpeech() {
+      if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+      if (recognition && isListening) {
+        try { recognition.abort(); } catch (e) {}
+      }
+    }
+
+    function resumeAfterSpeech() {
+      if (speechSafetyTimer) { clearTimeout(speechSafetyTimer); speechSafetyTimer = null; }
+      isSpeaking = false;
+      if (!wakeMode) {
+        setOrbMode('', 'Tap to Speak');
+        return;
+      }
+      if (awaitingCommandAfterWake) {
+        setOrbMode('listening', 'Boliye Command...');
+      } else {
+        setOrbMode('wake', 'Listening "Billa"');
+      }
+      if (restartTimer) clearTimeout(restartTimer);
+      restartTimer = setTimeout(() => {
+        if (wakeMode && !isListening && !isSpeaking) startWakeLoop();
+      }, 220);
+    }
+
+    function speakReply(text, ttsLang) {
+      if (speechSafetyTimer) { clearTimeout(speechSafetyTimer); speechSafetyTimer = null; }
+      if (!ttsEnabled || !('speechSynthesis' in window) || !text) {
+        resumeAfterSpeech();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      isSpeaking = true;
+      pauseRecognitionForSpeech();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = ttsLang || 'hi-IN';
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v => v.lang.toLowerCase() === utter.lang.toLowerCase())
+        || voices.find(v => v.lang.toLowerCase().startsWith(utter.lang.slice(0, 2).toLowerCase()));
+      if (preferred) utter.voice = preferred;
+      utter.onstart = () => setOrbMode('speaking', 'Billa Speaking');
+      utter.onend = resumeAfterSpeech;
+      utter.onerror = resumeAfterSpeech;
+      speechSafetyTimer = setTimeout(() => {
+        if (isSpeaking) resumeAfterSpeech();
+      }, Math.max(4500, text.length * 140));
+      window.speechSynthesis.speak(utter);
+    }
+
+    function armCommandWindow() {
+      awaitingCommandAfterWake = true;
+      if (commandWindowTimer) clearTimeout(commandWindowTimer);
+      commandWindowTimer = setTimeout(() => {
+        awaitingCommandAfterWake = false;
+        if (wakeMode && !isSpeaking) setOrbMode('wake', 'Listening "Billa"');
+      }, 12000);
+    }
+
+    async function logoutAccount() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login';
+    }
+
+    async function loadState() {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      if (!data.ok) return;
+      if (data.authenticated === false) {
+        window.location.href = '/login';
+        return;
+      }
+      appState = data.state;
+      appConfig = data.config;
+      delayedTasks = data.delayed_tasks || [];
+      if (data.user) {
+        document.getElementById('accountBadge').innerText = `${data.user.name || 'Owner'} (+91 ${data.user.mobile})`;
+      }
+      document.getElementById('replyLang').value = appConfig.reply_lang || 'auto';
+      document.getElementById('listenLang').value = appConfig.listen_lang || 'hi-IN';
+      wakeMode = appConfig.wake_mode !== false;
+      updateWakeBtn();
+      renderState();
+      renderDelayedTasks();
+      renderCustomScenes();
+      renderTvChannels();
+      if (wakeMode && !isListening && !isSpeaking) {
+        acquireWakeLock();
+        startWakeLoop();
+      }
+    }
+
+    function renderState() {
+      if (!appState) return;
+      const fan = appState.fan || {};
+      const ac = appState.ac || {};
+      const tv = appState.tv || {};
+
+      document.getElementById('fanName').innerText = fan.name || 'Smart Ceiling Fan';
+      document.getElementById('fanSub').innerText = `Speed ${fan.speed} • Sleep ${fan.sleep ? 'ON' : 'OFF'} • Swing ${fan.swing ? 'ON' : 'OFF'} • ${fan.online === false ? 'Offline' : 'Online'}`;
+      const fBadge = document.getElementById('fanModeBadge');
+      const fLabels = {
+        atomberg_live: 'Atomberg Live',
+        atomberg: 'Atomberg Live',
+        broadlink_ir: 'Broadlink IR',
+        home_assistant: 'Home Assistant',
+        tasmota: 'Tasmota Wi-Fi',
+        webhook: 'Webhook',
+        simulator: 'Simulator',
+      };
+      const fMode = fan.mode || 'simulator';
+      fBadge.innerText = fLabels[fMode] || fMode;
+      fBadge.className = 'badge ' + (fMode !== 'simulator' ? 'live' : 'sim');
+      document.getElementById('fanCard').classList.toggle('active', !!fan.power);
+      const fanSvg = document.getElementById('fanSvg');
+      fanSvg.classList.toggle('spinning', !!fan.power);
+      fanSvg.style.setProperty('--fan-dur', Math.max(0.28, 1.5 - (Number(fan.speed || 3) * 0.2)) + 's');
+      document.getElementById('fanOnBtn').className = 'mini-btn ' + (fan.power ? 'on' : '');
+      document.getElementById('fanOffBtn').className = 'mini-btn ' + (!fan.power ? 'off' : '');
+      document.getElementById('fanSleepBtn').innerText = 'Sleep: ' + (fan.sleep ? 'ON' : 'OFF');
+      document.getElementById('fanSleepBtn').className = 'mini-btn ' + (fan.sleep ? 'on' : '');
+      document.getElementById('fanLedBtn').innerText = 'LED: ' + (fan.led ? 'ON' : 'OFF');
+      document.getElementById('fanLedBtn').className = 'mini-btn ' + (fan.led ? 'on' : '');
+      document.getElementById('fanSwingBtn').innerText = 'Swing: ' + (fan.swing ? 'ON' : 'OFF');
+      document.getElementById('fanSwingBtn').className = 'mini-btn ' + (fan.swing ? 'on' : '');
+      document.getElementById('fanRevBtn').innerText = 'Rev: ' + (fan.reverse ? 'ON' : 'OFF');
+      document.getElementById('fanRevBtn').className = 'mini-btn ' + (fan.reverse ? 'on' : '');
+      const spdBtns = document.getElementById('speedBtns').children;
+      for (let i = 0; i < spdBtns.length; i++) {
+        spdBtns[i].classList.toggle('on', Number(fan.speed) === i + 1 && !!fan.power);
+      }
+
+      document.getElementById('tvName').innerText = tv.name || 'Living Room Android TV';
+      const tvBadge = document.getElementById('tvModeBadge');
+      const tvSrc = tv.mode_source || 'simulator';
+      tvBadge.innerText = tvSrc === 'android_tv_adb' ? 'Android TV Wi-Fi' : (tvSrc === 'simulator' ? 'Simulator' : tvSrc);
+      tvBadge.className = 'badge ' + (tvSrc !== 'simulator' ? 'live' : 'sim');
+      document.getElementById('tvCard').classList.toggle('active', !!tv.power);
+      document.getElementById('tvVolReadout').innerText = tv.kids_lock ? 'LOCKED' : (tv.muted ? 'MUTED' : ('Vol ' + (tv.volume ?? 25)));
+      const chInfo = `CH ${tv.channel || 101}${tv.channel_name ? ' (' + tv.channel_name + ')' : ''}`;
+      document.getElementById('tvSub').innerText = `${tv.kids_lock ? 'LOCKED' : (tv.power ? 'ON' : 'OFF')} • ${chInfo} • ${tv.app || 'Live TV'}`;
+      const tvLockBtn = document.getElementById('tvLockBtn');
+      if (tvLockBtn) {
+        tvLockBtn.innerText = 'Kids Lock: ' + (tv.kids_lock ? 'ON' : 'OFF');
+        tvLockBtn.className = 'mini-btn ' + (tv.kids_lock ? 'off' : '');
+      }
+      renderTvChannels();
+      document.getElementById('tvOnBtn').className = 'mini-btn ' + (tv.power ? 'on' : '');
+      document.getElementById('tvOffBtn').className = 'mini-btn ' + (!tv.power ? 'off' : '');
+      document.getElementById('tvMuteBtn').className = 'mini-btn ' + (tv.muted ? 'off' : '');
+
+      const acBadge = document.getElementById('acModeBadge');
+      const acSrc = ac.mode_source || 'simulator';
+      acBadge.innerText = acSrc === 'broadlink_ir' ? 'Broadlink IR' : (acSrc === 'home_assistant' ? 'Home Assistant' : (acSrc === 'webhook' ? 'Webhook' : 'Simulator'));
+      acBadge.className = 'badge ' + (acSrc !== 'simulator' ? 'live' : 'sim');
+      document.getElementById('acCard').classList.toggle('active', !!ac.power);
+      document.getElementById('acTempReadout').innerText = (ac.temperature || 24) + '°C';
+      document.getElementById('acSlider').value = ac.temperature || 24;
+      document.getElementById('acSub').innerText = `${ac.power ? 'ON' : 'OFF'} • Mode: ${(ac.mode || 'cool').toUpperCase()}`;
+      document.getElementById('acOnBtn').className = 'mini-btn ' + (ac.power ? 'on' : '');
+      document.getElementById('acOffBtn').className = 'mini-btn ' + (!ac.power ? 'off' : '');
+
+      const light = appState.light || {};
+      document.getElementById('lightName').innerText = light.name || 'Room Smart Light';
+      const lBadge = document.getElementById('lightModeBadge');
+      const lMode = light.mode || 'simulator';
+      lBadge.innerText = fLabels[lMode] || lMode;
+      lBadge.className = 'badge ' + (lMode !== 'simulator' ? 'live' : 'sim');
+      document.getElementById('lightCard').classList.toggle('active', !!light.power);
+      document.getElementById('lightSlider').value = light.brightness || 80;
+      document.getElementById('lightPctText').innerText = light.power ? `${light.brightness || 80}%` : 'OFF';
+      const colHex = {
+        warm: '#ffd291', cool: '#dcf0ff', daylight: '#f5faff', white: '#ffffff',
+        red: '#ef4444', blue: '#3b82f6', green: '#22c55e', yellow: '#eab308',
+        purple: '#a855f7', pink: '#ec4899', orange: '#f97316',
+      }[light.color || 'warm'] || '#ffd291';
+      const dot = document.getElementById('lightBulbDot');
+      dot.style.background = light.power ? colHex : '#475569';
+      dot.style.boxShadow = light.power ? `0 0 18px ${colHex}` : 'none';
+      document.getElementById('lightSub').innerText = `${light.power ? 'ON' : 'OFF'} • ${(light.color || 'warm').toUpperCase()} • ${light.online === false ? 'Offline' : 'Online'}`;
+      document.getElementById('lightOnBtn').className = 'mini-btn ' + (light.power ? 'on' : '');
+      document.getElementById('lightOffBtn').className = 'mini-btn ' + (!light.power ? 'off' : '');
+
+      const plug = appState.plug || {};
+      document.getElementById('plugName').innerText = plug.name || 'Smart Plug / Geyser';
+      const pBadge = document.getElementById('plugModeBadge');
+      const pMode = plug.mode || 'simulator';
+      pBadge.innerText = fLabels[pMode] || pMode;
+      pBadge.className = 'badge ' + (pMode !== 'simulator' ? 'live' : 'sim');
+      document.getElementById('plugCard').classList.toggle('active', !!plug.power);
+      document.getElementById('plugStateText').innerText = plug.power ? 'ON' : 'OFF';
+      document.getElementById('plugSub').innerText = `${plug.power ? 'ON' : 'OFF'} • ${plug.online === false ? 'Offline' : 'Online'}`;
+      document.getElementById('plugOnBtn').className = 'mini-btn ' + (plug.power ? 'on' : '');
+      document.getElementById('plugOffBtn').className = 'mini-btn ' + (!plug.power ? 'off' : '');
+
+      const actRoom = appState.active_room || 'bedroom';
+      ['bedroom', 'hall', 'kitchen'].forEach(r => {
+        const rb = document.getElementById('roomBtn_' + r);
+        if (rb) rb.className = 'chip ' + (r === actRoom ? 'bho' : '');
+        if (rb) rb.style.borderColor = (r === actRoom) ? '#38bdf8' : '';
+      });
+
+      const list = document.getElementById('historyList');
+      list.innerHTML = '';
+      (appState.history || []).forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'hist-item';
+        div.innerHTML = `
+          <div class="hist-meta"><span>${item.time} • ${(item.language || '').toUpperCase()} • ${item.device}:${item.action}</span></div>
+          <div><b>You:</b> ${escapeHtml(item.user)}</div>
+          <div style="color:#7dd3fc;"><b>Billa:</b> ${escapeHtml(item.reply)}</div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    async function sendCommand(text, alternatives = null, fromVoice = false) {
+      if (!text || !text.trim()) return;
+      document.getElementById('userTranscript').innerText = text;
+      const replyLang = document.getElementById('replyLang').value;
+      const res = await fetch('/api/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          alternatives: Array.isArray(alternatives) ? alternatives : [text],
+          reply_lang: replyLang,
+        }),
+      });
+      if (res.status === 401) { loadState(); return; }
+      const data = await res.json();
+      if (data.ok) {
+        const act = data.intent && data.intent.action;
+        if (fromVoice && act === 'unknown') {
+          const wordCount = text.trim().split(/\s+/).length;
+          if (!pendingFragment && wordCount <= 2) {
+            // User spoke partial phrase (e.g. just "pankha"); wait for rest of sentence!
+            pendingFragment = text.trim();
+            armCommandWindow();
+            setOrbMode('listening', 'Aage Boliye...');
+            document.getElementById('billaReply').innerText = `Sun raha hoon ("${pendingFragment}")... aage boliye!`;
+            return;
+          }
+          // Re-arm command window so user can retry immediately without repeating "Billa"
+          pendingFragment = '';
+          armCommandWindow();
+        } else if (act !== 'wake') {
+          pendingFragment = '';
+        }
+        appState = data.state;
+        delayedTasks = data.delayed_tasks || delayedTasks;
+        document.getElementById('billaReply').innerText = data.reply;
+        renderState();
+        renderDelayedTasks();
+        speakReply(data.reply, data.tts_lang);
+        if (data.intent && data.intent.device === 'timer') {
+          if (data.intent.action === 'start') {
+            startVoiceTimer(Number((data.intent.params && data.intent.params.seconds) || 60), data.intent.params && data.intent.params.label);
+          } else if (data.intent.action === 'cancel') {
+            cancelVoiceTimer(true);
+          }
+        }
+      }
+    }
+
+    function startVoiceTimer(seconds, label) {
+      if (activeTimerInterval) clearInterval(activeTimerInterval);
+      activeTimerRemaining = Math.max(1, seconds);
+      const box = document.getElementById('activeTimerBox');
+      const txt = document.getElementById('activeTimerText');
+      box.style.display = 'inline-flex';
+      const renderTick = () => {
+        const m = String(Math.floor(activeTimerRemaining / 60)).padStart(2, '0');
+        const s = String(activeTimerRemaining % 60).padStart(2, '0');
+        txt.innerText = `Timer ${m}:${s}`;
+      };
+      renderTick();
+      activeTimerInterval = setInterval(() => {
+        activeTimerRemaining -= 1;
+        if (activeTimerRemaining <= 0) {
+          cancelVoiceTimer(true);
+          playChime(780);
+          setTimeout(() => playChime(880), 260);
+          const msg = 'टाइमर पूरा हो गया है!';
+          document.getElementById('billaReply').innerText = msg;
+          speakReply(msg, 'hi-IN');
+        } else {
+          renderTick();
+        }
+      }, 1000);
+    }
+
+    function cancelVoiceTimer(silent = false) {
+      if (activeTimerInterval) { clearInterval(activeTimerInterval); activeTimerInterval = null; }
+      activeTimerRemaining = 0;
+      document.getElementById('activeTimerBox').style.display = 'none';
+      if (!silent) document.getElementById('billaReply').innerText = 'Timer cancelled.';
+    }
+
+    async function testDeviceSyncLight() {
+      const res = await fetch('/api/test/device', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device: 'light' }),
+      });
+      const data = await res.json();
+      if (data.state) appState = data.state;
+      renderState();
+      document.getElementById('billaReply').innerText = data.ok ? (data.message || 'Light OK.') : (data.error || 'Light offline.');
+    }
+
+    async function deviceAction(device, action, params = {}) {
+      const replyLang = document.getElementById('replyLang').value;
+      const res = await fetch('/api/device/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device, action, params, reply_lang: replyLang }),
+      });
+      if (res.status === 401) { loadState(); return; }
+      const data = await res.json();
+      appState = data.state;
+      delayedTasks = data.delayed_tasks || delayedTasks;
+      document.getElementById('billaReply').innerText = data.reply || (data.execution && data.execution.error) || 'Updated';
+      renderState();
+      renderDelayedTasks();
+    }
+
+    function toggleFanSleep() { deviceAction('fan', (appState && appState.fan && appState.fan.sleep) ? 'sleep_off' : 'sleep_on'); }
+    function toggleFanLed() { deviceAction('fan', (appState && appState.fan && appState.fan.led) ? 'led_off' : 'led_on'); }
+    function toggleFanSwing() { deviceAction('fan', (appState && appState.fan && appState.fan.swing) ? 'swing_off' : 'swing_on'); }
+    function toggleFanReverse() { deviceAction('fan', (appState && appState.fan && appState.fan.reverse) ? 'reverse_off' : 'reverse_on'); }
+    function toggleTvMute() { deviceAction('tv', (appState && appState.tv && appState.tv.muted) ? 'unmute' : 'mute'); }
+    function toggleTvLock() { deviceAction('tv', (appState && appState.tv && appState.tv.kids_lock) ? 'unlock' : 'lock'); }
+
+    function openTvRemote() { document.getElementById('tvRemoteModal').classList.add('open'); }
+    function closeTvRemote() { document.getElementById('tvRemoteModal').classList.remove('open'); }
+
+    async function sendTvText() {
+      const inp = document.getElementById('tvTypeInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      await deviceAction('tv', 'type_text', { text: txt, submit: true });
+      inp.value = '';
+    }
+
+    async function searchOttOnTv() {
+      const q = document.getElementById('tvOttQuery').value.trim();
+      const app = document.getElementById('tvOttApp').value || 'YouTube';
+      if (!q) {
+        await deviceAction('tv', 'open_app', { app });
+        return;
+      }
+      await deviceAction('tv', 'play_media', { query: q, app });
+    }
+
+    async function scheduleTvAutoLock(seconds) {
+      const mins = Math.round(seconds / 60);
+      const res = await fetch('/api/timers/delayed', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device: 'tv', action: 'lock', seconds, label: `TV Kids Lock (${mins}m)` }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        delayedTasks = data.delayed_tasks || [];
+        renderDelayedTasks();
+        document.getElementById('billaReply').innerText = `TV will turn OFF and Kids Lock after ${mins} minutes.`;
+      }
+    }
+
+    function renderTvChannels() {
+      const chMap = (appConfig && appConfig.tv_channels) || {};
+      const entries = Object.entries(chMap);
+      const quickBox = document.getElementById('tvQuickChannels');
+      if (quickBox) {
+        quickBox.innerHTML = entries.slice(0, 6).map(([nm, num]) =>
+          `<button class="chip" data-ch="${Number(num)}" data-name="${escapeHtml(nm)}" onclick="deviceAction('tv','set_channel',{channel:Number(this.dataset.ch),channel_name:this.dataset.name})">${escapeHtml(nm)} (${Number(num)})</button>`
+        ).join('');
+      }
+      const cfgBox = document.getElementById('tvChannelsList');
+      if (cfgBox) {
+        cfgBox.innerHTML = entries.length
+          ? entries.map(([nm, num]) => `<div class="url-box"><span><b>${escapeHtml(nm)}</b> → CH ${Number(num)}</span><button class="mini-btn" style="flex:0;" data-name="${escapeHtml(nm)}" onclick="deleteTvChannel(this.dataset.name)">Delete</button></div>`).join('')
+          : '<div class="dev-sub">No favorite channels saved.</div>';
+      }
+    }
+
+    async function saveTvChannel() {
+      const name = document.getElementById('cfgChName').value.trim();
+      const ch = Number(document.getElementById('cfgChNum').value);
+      const res = await fetch('/api/tv/channels', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, channel: ch }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        appConfig = data.config;
+        document.getElementById('cfgChName').value = '';
+        document.getElementById('cfgChNum').value = '';
+        renderTvChannels();
+        setStatus(`Saved channel ${name} -> ${ch}!`, '#86efac');
+      } else setStatus(data.error || 'Could not save channel.', '#fca5a5');
+    }
+
+    async function deleteTvChannel(name) {
+      const res = await fetch('/api/tv/channels/' + encodeURIComponent(name), { method: 'DELETE' });
+      const data = await res.json();
+      if (data.ok) { appConfig = data.config; renderTvChannels(); }
+    }
+
+    (function bindTvTouchpad() {
+      const pad = document.getElementById('tvTouchpad');
+      const lbl = document.getElementById('tvPadStatus');
+      if (!pad) return;
+      let sx = 0, sy = 0, active = false;
+      const showPad = (txt) => {
+        if (!lbl) return;
+        lbl.innerText = txt;
+        setTimeout(() => { if (lbl.innerText === txt) lbl.innerText = 'SWIPE TOUCHPAD'; }, 900);
+      };
+      const startMove = (x, y) => { sx = x; sy = y; active = true; };
+      const endMove = (x, y) => {
+        if (!active) return;
+        active = false;
+        const dx = x - sx, dy = y - sy;
+        if (Math.hypot(dx, dy) < 16) {
+          showPad('OK / SELECT');
+          deviceAction('tv', 'ok');
+          return;
+        }
+        if (Math.abs(dx) > Math.abs(dy)) {
+          const act = dx > 0 ? 'dpad_right' : 'dpad_left';
+          showPad(dx > 0 ? 'SWIPED RIGHT ▶' : '◀ SWIPED LEFT');
+          deviceAction('tv', act);
+        } else {
+          const act = dy > 0 ? 'dpad_down' : 'dpad_up';
+          showPad(dy > 0 ? 'SWIPED DOWN ▼' : '▲ SWIPED UP');
+          deviceAction('tv', act);
+        }
+      };
+      pad.addEventListener('pointerdown', e => startMove(e.clientX, e.clientY));
+      pad.addEventListener('pointerup', e => endMove(e.clientX, e.clientY));
+      pad.addEventListener('touchstart', e => {
+        if (e.touches && e.touches[0]) startMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      pad.addEventListener('touchend', e => {
+        if (e.changedTouches && e.changedTouches[0]) endMove(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      });
+    })();
+
+    async function syncFan() {
+      const mode = (appState && appState.fan && appState.fan.mode) || 'simulator';
+      if (mode === 'atomberg_live' || mode === 'atomberg') {
+        const res = await fetch('/api/atomberg/sync', { method: 'POST' });
+        const data = await res.json();
+        if (data.ok) { appState = data.state; renderState(); document.getElementById('billaReply').innerText = 'Atomberg fan state synced.'; }
+        else document.getElementById('billaReply').innerText = data.error || 'Sync failed.';
+        return;
+      }
+      const res = await fetch('/api/test/device', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device: 'fan' }),
+      });
+      const data = await res.json();
+      if (data.state) appState = data.state;
+      renderState();
+      document.getElementById('billaReply').innerText = data.ok ? (data.message || 'Fan status checked.') : (data.error || 'Fan offline.');
+    }
+
+    function submitTextCommand(e) {
+      e.preventDefault();
+      const inp = document.getElementById('textCmd');
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = '';
+      sendCommand(val);
+    }
+
+    function toggleTTS() {
+      ttsEnabled = !ttsEnabled;
+      const btn = document.getElementById('ttsToggleBtn');
+      btn.innerText = 'Voice Reply: ' + (ttsEnabled ? 'ON' : 'OFF');
+      btn.className = 'btn ' + (ttsEnabled ? 'btn-active' : '');
+      if (!ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function initRecognition(continuous) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert('Speech Recognition Chrome ya Microsoft Edge browser me chalta hai.'); return null; }
+      const rec = new SR();
+      rec.lang = document.getElementById('listenLang').value || 'hi-IN';
+      rec.continuous = continuous;
+      rec.interimResults = continuous;
+      rec.maxAlternatives = 5;
+      rec.onstart = () => {
+        isListening = true;
+        if (awaitingCommandAfterWake) setOrbMode('listening', 'Boliye Command...');
+        else setOrbMode(continuous ? 'wake' : 'listening', continuous ? 'Listening "Billa"' : 'Speak Command...');
+      };
+      rec.onresult = (event) => {
+        if (isSpeaking) return;
+        const last = event.results[event.results.length - 1];
+        const alts = [];
+        for (let i = 0; i < last.length; i++) {
+          const t = (last[i].transcript || '').trim();
+          if (t && !alts.includes(t)) alts.push(t);
+        }
+        const transcript = alts[0] || '';
+        if (!transcript) return;
+
+        if (!continuous) {
+          if (last.isFinal) sendCommand(transcript, alts, true);
+          return;
+        }
+
+        const wakeAlt = alts.find(t => WAKE_REGEX.test(t));
+        const hasWake = Boolean(wakeAlt);
+
+        // If user keeps speaking right after "Billa", cancel wake-only greeting timer!
+        if (wakeAckTimer && (hasWake || awaitingCommandAfterWake)) {
+          clearTimeout(wakeAckTimer);
+          wakeAckTimer = null;
+        }
+
+        if (!last.isFinal) {
+          if (hasWake || awaitingCommandAfterWake) {
+            setOrbMode('listening', 'Sun raha hoon...');
+            document.getElementById('userTranscript').innerText = transcript + ' ...';
+          }
+          return;
+        }
+
+        if (hasWake) {
+          const chosen = wakeAlt || transcript;
+          const stripped = chosen
+            .replace(/^(hey|oye|are|arre|sun|suno|hello|hi|ok|हे|अरे|ओए|सुन|सुनो)?\s*(billa|bila|beela|villa|bella|बिल्ला|बिला|बीला|बिल्लू|वीला)(\s+(bhai|ji|babu|भाई|जी))?[,\s।]*/i, '')
+            .trim();
+          if (stripped.length < 2) {
+            // Brief 600ms grace period in case user paused slightly between "Billa" and command
+            playChime(680);
+            armCommandWindow();
+            setOrbMode('listening', 'Boliye Command...');
+            wakeAckTimer = setTimeout(() => {
+              wakeAckTimer = null;
+              if (awaitingCommandAfterWake && !isSpeaking) {
+                sendCommand(chosen, alts, true);
+              }
+            }, 600);
+          } else {
+            playChime(680);
+            pendingFragment = '';
+            awaitingCommandAfterWake = false;
+            if (commandWindowTimer) clearTimeout(commandWindowTimer);
+            sendCommand(chosen, alts, true);
+          }
+        } else if (awaitingCommandAfterWake) {
+          if (transcript.length < 2) return;
+          awaitingCommandAfterWake = false;
+          if (commandWindowTimer) clearTimeout(commandWindowTimer);
+          const combinedAlts = pendingFragment ? alts.map(a => `${pendingFragment} ${a}`) : alts;
+          const combinedPrimary = combinedAlts[0];
+          sendCommand(combinedPrimary, combinedAlts, true);
+        } else {
+          document.getElementById('userTranscript').innerText = `[Standby: "${transcript}" — "Billa" boliye]`;
+        }
+      };
+      rec.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          setOrbMode('', 'Tap Orb for Mic');
+          const unlockOnce = () => {
+            document.removeEventListener('pointerdown', unlockOnce);
+            if (wakeMode && !isListening && !isSpeaking) startWakeLoop();
+          };
+          document.addEventListener('pointerdown', unlockOnce, { once: true });
+        }
+      };
+      rec.onend = () => {
+        isListening = false;
+        if (wakeMode && !isSpeaking) {
+          if (restartTimer) clearTimeout(restartTimer);
+          restartTimer = setTimeout(() => { if (wakeMode && !isListening && !isSpeaking) startWakeLoop(); }, 250);
+        } else if (!wakeMode) {
+          setOrbMode('', 'Tap to Speak');
+        }
+      };
+      return rec;
+    }
+
+    function triggerSingleListen() {
+      if (wakeMode) {
+        playChime(700);
+        armCommandWindow();
+        setOrbMode('listening', 'Boliye Command...');
+        if (!isListening && !isSpeaking) startWakeLoop();
+        return;
+      }
+      if (recognition && isListening) { recognition.stop(); return; }
+      playChime(620);
+      recognition = initRecognition(false);
+      if (recognition) recognition.start();
+    }
+
+    function startWakeLoop() {
+      if (isSpeaking || isListening) return;
+      if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+      recognition = initRecognition(true);
+      if (recognition) {
+        try { recognition.start(); } catch (e) {}
+      }
+    }
+
+    function updateWakeBtn() {
+      const btn = document.getElementById('wakeToggleBtn');
+      btn.innerText = 'Handsfree "Billa": ' + (wakeMode ? 'ON' : 'OFF');
+      btn.className = 'btn ' + (wakeMode ? 'btn-active' : '');
+    }
+
+    async function savePrefs() {
+      try {
+        await fetch('/api/config/preferences', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            wake_mode: wakeMode,
+            listen_lang: document.getElementById('listenLang').value,
+            reply_lang: document.getElementById('replyLang').value,
+          }),
+        });
+      } catch (e) {}
+    }
+
+    function toggleWakeMode() {
+      wakeMode = !wakeMode;
+      updateWakeBtn();
+      savePrefs();
+      if (wakeMode) {
+        playChime(660);
+        acquireWakeLock();
+        startWakeLoop();
+      } else {
+        awaitingCommandAfterWake = false;
+        releaseWakeLock();
+        if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+        if (recognition) { try { recognition.stop(); } catch (e) {} }
+        setOrbMode('', 'Tap to Speak');
+      }
+    }
+
+    document.getElementById('listenLang').addEventListener('change', () => {
+      savePrefs();
+      if (wakeMode) { pauseRecognitionForSpeech(); startWakeLoop(); }
+    });
+    document.getElementById('replyLang').addEventListener('change', savePrefs);
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function loadMobileUrls() {
+      const box = document.getElementById('mobileUrlsList');
+      try {
+        const res = await fetch('/api/mobile/info');
+        const data = await res.json();
+        if (data.ok && data.lan_urls && data.lan_urls.length) {
+          box.innerHTML = data.lan_urls.map(u => `
+            <div class="url-box">
+              <span>${u}</span>
+              <button type="button" class="mini-btn" style="flex:0;min-width:60px;" onclick="navigator.clipboard && navigator.clipboard.writeText('${u}'); setStatus('Copied ${u}', '#86efac')">Copy</button>
+            </div>
+          `).join('');
+        } else {
+          box.innerHTML = '<div class="dev-sub">Could not detect Wi-Fi IPv4 automatically.</div>';
+        }
+      } catch (e) { box.innerHTML = ''; }
+    }
+
+    function toggleFanDriverFields() {
+      const drv = document.getElementById('cfgFanDriver').value;
+      document.getElementById('fanSecAtomberg').style.display = (drv === 'atomberg' || drv === 'auto') ? 'block' : 'none';
+      document.getElementById('fanSecIR').style.display = (drv === 'broadlink_ir') ? 'block' : 'none';
+      document.getElementById('fanSecHA').style.display = (drv === 'home_assistant') ? 'block' : 'none';
+      document.getElementById('fanSecTasmota').style.display = (drv === 'tasmota') ? 'block' : 'none';
+      document.getElementById('fanSecWebhook').style.display = (drv === 'webhook') ? 'block' : 'none';
+    }
+
+    function toggleLightDriverFields() {
+      const drv = document.getElementById('cfgLightDriver').value;
+      document.getElementById('lightSecHA').style.display = (drv === 'home_assistant') ? 'block' : 'none';
+      document.getElementById('lightSecTasmota').style.display = (drv === 'tasmota') ? 'block' : 'none';
+      document.getElementById('lightSecIR').style.display = (drv === 'broadlink_ir') ? 'block' : 'none';
+      document.getElementById('lightSecWebhook').style.display = (drv === 'webhook') ? 'block' : 'none';
+    }
+
+    function togglePlugDriverFields() {
+      const drv = document.getElementById('cfgPlugDriver').value;
+      document.getElementById('plugSecHA').style.display = (drv === 'home_assistant') ? 'block' : 'none';
+      document.getElementById('plugSecTasmota').style.display = (drv === 'tasmota') ? 'block' : 'none';
+      document.getElementById('plugSecWebhook').style.display = (drv === 'webhook') ? 'block' : 'none';
+    }
+
+    let delayedTasks = [];
+    let delayedTickInterval = null;
+
+    async function selectRoom(room) {
+      const res = await fetch('/api/room/select', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        appState = data.state;
+        delayedTasks = data.delayed_tasks || [];
+        renderState();
+        renderDelayedTasks();
+        document.getElementById('billaReply').innerText = `Switched active room to ${room.toUpperCase()}.`;
+      }
+    }
+
+    async function testDeviceQuick(device) {
+      const res = await fetch('/api/test/device', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device }),
+      });
+      const data = await res.json();
+      if (data.state) appState = data.state;
+      renderState();
+      document.getElementById('billaReply').innerText = data.ok ? (data.message || `${device} OK.`) : (data.error || `${device} offline.`);
+    }
+
+    async function schedulePlugAutoOff(seconds) {
+      await deviceAction('plug', 'on');
+      const mins = Math.round(seconds / 60);
+      const res = await fetch('/api/timers/delayed', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device: 'plug', action: 'off', seconds, label: `Plug/Geyser Auto-Off (${mins}m)` }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        delayedTasks = data.delayed_tasks || [];
+        renderDelayedTasks();
+        document.getElementById('billaReply').innerText = `Plug ON! It will automatically turn OFF after ${mins} minutes.`;
+      }
+    }
+
+    function renderDelayedTasks() {
+      const bar = document.getElementById('delayedTasksBar');
+      if (!bar) return;
+      if (!delayedTasks || !delayedTasks.length) {
+        bar.style.display = 'none';
+        bar.innerHTML = '';
+        if (delayedTickInterval) { clearInterval(delayedTickInterval); delayedTickInterval = null; }
+        return;
+      }
+      bar.style.display = 'flex';
+      bar.innerHTML = '<span class="dev-sub" style="font-weight:700;color:#7dd3fc;">Auto-Tasks:</span>' + delayedTasks.map(t => `
+        <span class="chip" style="border-color:rgba(56,189,248,0.4);color:#bae6fd;">
+          ${escapeHtml(t.label || (t.device + ' ' + t.action))} (${t.remaining_seconds}s)
+          <button class="mini-btn" style="padding:1px 6px;margin-left:6px;flex:0;" data-id="${escapeHtml(t.id)}" onclick="cancelDelayedTask(this.dataset.id)">×</button>
+        </span>
+      `).join('');
+      if (!delayedTickInterval) {
+        delayedTickInterval = setInterval(async () => {
+          let expired = false;
+          delayedTasks.forEach(t => {
+            t.remaining_seconds = Math.max(0, (t.remaining_seconds || 0) - 1);
+            if (t.remaining_seconds <= 0) expired = true;
+          });
+          if (expired) {
+            const r = await fetch('/api/state');
+            const d = await r.json();
+            if (d.ok) {
+              appState = d.state;
+              appConfig = d.config;
+              delayedTasks = d.delayed_tasks || [];
+              renderState();
+            }
+          }
+          renderDelayedTasks();
+        }, 1000);
+      }
+    }
+
+    async function cancelDelayedTask(id) {
+      const res = await fetch('/api/timers/delayed/' + encodeURIComponent(id), { method: 'DELETE' });
+      const data = await res.json();
+      if (data.ok) {
+        delayedTasks = data.delayed_tasks || [];
+        renderDelayedTasks();
+      }
+    }
+
+    function renderCustomScenes() {
+      const box = document.getElementById('customSceneBtns');
+      const scenes = (appConfig && appConfig.custom_scenes) || [];
+      if (box) {
+        box.innerHTML = scenes.map(s => `<button class="chip bho" data-sid="${escapeHtml(s.id)}" onclick="deviceAction('scene',this.dataset.sid,{})">${escapeHtml(s.name)}</button>`).join('');
+      }
+      const listBox = document.getElementById('customScenesList');
+      if (listBox) {
+        listBox.innerHTML = scenes.length
+          ? scenes.map(s => `<div class="url-box"><span><b>${escapeHtml(s.name)}</b> (${(s.steps || []).length} steps)</span><button class="mini-btn" style="flex:0;" data-sid="${escapeHtml(s.id)}" onclick="deleteCustomScene(this.dataset.sid)">Delete</button></div>`).join('')
+          : '<div class="dev-sub">No custom scenes saved yet.</div>';
+      }
+    }
+
+    function renderSchedulesList() {
+      const box = document.getElementById('schedulesList');
+      if (!box) return;
+      const scheds = (appConfig && appConfig.schedules) || [];
+      box.innerHTML = scheds.length
+        ? scheds.map(s => `<div class="url-box"><span><b>${escapeHtml(s.time)}</b> • ${escapeHtml((s.room || 'bedroom').toUpperCase())} • ${escapeHtml(s.device)} ${escapeHtml(s.action)}</span><button class="mini-btn" style="flex:0;" data-id="${escapeHtml(s.id)}" onclick="deleteDailySchedule(this.dataset.id)">Delete</button></div>`).join('')
+        : '<div class="dev-sub">No daily schedules yet.</div>';
+    }
+
+    function openAutomationTab() {
+      openSettings();
+      const btn = document.getElementById('tabBtnAuto');
+      if (btn) switchTab('auto', btn);
+    }
+
+    async function savePlugDriverConfig() {
+      setStatus('Saving Smart Plug driver...');
+      const res = await fetch('/api/config/plug', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          driver: document.getElementById('cfgPlugDriver').value,
+          name: document.getElementById('cfgPlugName').value,
+          tasmota_url: document.getElementById('cfgPlugTasmotaUrl').value,
+          plug_webhook_url: document.getElementById('cfgPlugWebhook').value,
+          ha_plug_entity: document.getElementById('cfgHaPlug').value,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        appConfig = data.config; appState = data.state; renderState();
+        setStatus(`Smart Plug driver active: ${data.result.driver}`, '#86efac');
+      } else setStatus(data.error || 'Could not save plug driver.', '#fca5a5');
+    }
+
+    async function addDailySchedule() {
+      const res = await fetch('/api/schedules', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          time: document.getElementById('schedTime').value,
+          room: document.getElementById('schedRoom').value,
+          device: document.getElementById('schedDevice').value,
+          action: document.getElementById('schedAction').value,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        appConfig.schedules = data.schedules || [];
+        renderSchedulesList();
+        setStatus('Daily schedule added!', '#86efac');
+      } else setStatus(data.error || 'Failed to add schedule.', '#fca5a5');
+    }
+
+    async function deleteDailySchedule(id) {
+      const res = await fetch('/api/schedules/' + encodeURIComponent(id), { method: 'DELETE' });
+      const data = await res.json();
+      if (data.ok) { appConfig.schedules = data.schedules || []; renderSchedulesList(); }
+    }
+
+    async function saveCustomScene() {
+      const name = document.getElementById('sceneBuilderName').value.trim();
+      const steps = [];
+      const mapActs = [
+        ['scFanAct', 'fan'], ['scLightAct', 'light'], ['scAcAct', 'ac'], ['scTvAct', 'tv'], ['scPlugAct', 'plug'],
+      ];
+      mapActs.forEach(([elId, dev]) => {
+        const val = document.getElementById(elId).value;
+        if (val) steps.push({ device: dev, action: val, params: {} });
+      });
+      const res = await fetch('/api/scenes/custom', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, steps }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        appConfig.custom_scenes = data.custom_scenes || [];
+        document.getElementById('sceneBuilderName').value = '';
+        renderCustomScenes();
+        setStatus(`Custom scene "${name}" saved!`, '#86efac');
+      } else setStatus(data.error || 'Could not save scene.', '#fca5a5');
+    }
+
+    async function deleteCustomScene(id) {
+      const res = await fetch('/api/scenes/custom/' + encodeURIComponent(id), { method: 'DELETE' });
+      const data = await res.json();
+      if (data.ok) { appConfig.custom_scenes = data.custom_scenes || []; renderCustomScenes(); }
+    }
+
+    async function saveAiConfig(clearKey) {
+      const res = await fetch('/api/config/ai', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          city: document.getElementById('cfgAiCity').value,
+          provider: document.getElementById('cfgAiProvider').value,
+          api_key: document.getElementById('cfgAiKey').value,
+          clear_key: !!clearKey,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        appConfig = data.config;
+        if (clearKey) document.getElementById('cfgAiKey').value = '';
+        setStatus('Weather & AI Brain settings saved!', '#86efac');
+      } else setStatus(data.error || 'Failed to save AI settings.', '#fca5a5');
+    }
+
+    function openSettings() {
+      if (appConfig) {
+        const fd = appConfig.fan_driver || {};
+        document.getElementById('cfgFanDriver').value = fd.driver || 'auto';
+        document.getElementById('cfgFanName').value = fd.name || (appState && appState.fan && appState.fan.name) || 'Smart Ceiling Fan';
+        document.getElementById('cfgTasmotaUrl').value = fd.tasmota_url || '';
+        document.getElementById('cfgFanWebhook').value = fd.fan_webhook_url || '';
+        const ld = appConfig.light_driver || {};
+        document.getElementById('cfgLightDriver').value = ld.driver || 'auto';
+        document.getElementById('cfgLightName').value = ld.name || (appState && appState.light && appState.light.name) || 'Room Smart Light';
+        document.getElementById('cfgLightTasmotaUrl').value = ld.tasmota_url || '';
+        document.getElementById('cfgLightWebhook').value = ld.light_webhook_url || '';
+        const pd = appConfig.plug_driver || {};
+        document.getElementById('cfgPlugDriver').value = pd.driver || 'auto';
+        document.getElementById('cfgPlugName').value = pd.name || (appState && appState.plug && appState.plug.name) || 'Smart Plug / Geyser';
+        document.getElementById('cfgPlugTasmotaUrl').value = pd.tasmota_url || '';
+        document.getElementById('cfgPlugWebhook').value = pd.plug_webhook_url || '';
+        const aiCfg = appConfig.ai || {};
+        document.getElementById('cfgAiCity').value = aiCfg.city || 'Patna';
+        document.getElementById('cfgAiProvider').value = aiCfg.provider || 'gemini';
+        document.getElementById('cfgDeviceId').value = (appConfig.atomberg && appConfig.atomberg.device_id) || '';
+        document.getElementById('cfgTvHost').value = (appConfig.android_tv && appConfig.android_tv.host) || '';
+        document.getElementById('cfgTvPort').value = (appConfig.android_tv && appConfig.android_tv.port) || 5555;
+        document.getElementById('cfgTvMac').value = (appConfig.android_tv && appConfig.android_tv.mac_address) || '';
+        document.getElementById('cfgBroadlinkHost').value = (appConfig.broadlink && appConfig.broadlink.host) || '';
+        document.getElementById('cfgFanBroadlinkHost').value = (appConfig.broadlink && appConfig.broadlink.host) || '';
+        const br = appConfig.bridges || {};
+        document.getElementById('cfgHaUrl').value = br.ha_url || '';
+        document.getElementById('cfgHaFan').value = br.ha_fan_entity || '';
+        document.getElementById('cfgHaLight').value = br.ha_light_entity || '';
+        document.getElementById('cfgHaPlug').value = br.ha_plug_entity || '';
+        document.getElementById('cfgHaAc').value = br.ha_ac_entity || '';
+        document.getElementById('cfgHaTv').value = br.ha_tv_entity || '';
+        document.getElementById('cfgAcWebhook').value = br.ac_webhook_url || '';
+        document.getElementById('cfgTvWebhook').value = br.tv_webhook_url || '';
+        const slots = appConfig.ir_learned_slots || [];
+        document.getElementById('learnedSlotsInfo').innerText = 'Saved IR Slots: ' + (slots.length ? slots.join(', ') : 'None yet');
+        toggleFanDriverFields();
+        toggleLightDriverFields();
+        togglePlugDriverFields();
+        renderCustomScenes();
+        renderSchedulesList();
+      }
+      document.getElementById('settingsStatus').innerText = '';
+      loadMobileUrls();
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    async function saveLightDriverConfig() {
+      setStatus('Saving Room Light driver settings...');
+      const blHost = (document.getElementById('cfgFanBroadlinkHost').value || document.getElementById('cfgBroadlinkHost').value || '').trim();
+      const drv = document.getElementById('cfgLightDriver').value;
+      if (drv === 'broadlink_ir') {
+        await fetch('/api/config/broadlink', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ host: blHost, enabled: true }),
+        });
+      }
+      const res = await fetch('/api/config/light', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          driver: drv,
+          name: document.getElementById('cfgLightName').value,
+          tasmota_url: document.getElementById('cfgLightTasmotaUrl').value,
+          light_webhook_url: document.getElementById('cfgLightWebhook').value,
+          ha_light_entity: document.getElementById('cfgHaLight').value,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        appConfig = data.config; appState = data.state; renderState();
+        setStatus(`Room Light driver active: ${data.result.driver}`, '#86efac');
+      } else setStatus(data.error || 'Could not save light driver.', '#fca5a5');
+    }
+
+    async function saveFanDriverConfig() {
+      setStatus('Saving Fan driver settings...');
+      const blHost = (document.getElementById('cfgFanBroadlinkHost').value || document.getElementById('cfgBroadlinkHost').value || '').trim();
+      const drv = document.getElementById('cfgFanDriver').value;
+      if (drv === 'broadlink_ir') {
+        await fetch('/api/config/broadlink', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ host: blHost, enabled: true }),
+        });
+      }
+      const res = await fetch('/api/config/fan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          driver: drv,
+          name: document.getElementById('cfgFanName').value,
+          tasmota_url: document.getElementById('cfgTasmotaUrl').value,
+          fan_webhook_url: document.getElementById('cfgFanWebhook').value,
+          ha_fan_entity: document.getElementById('cfgHaFan').value,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        appConfig = data.config; appState = data.state; renderState();
+        setStatus(`Fan driver active: ${data.result.driver}`, '#86efac');
+      } else setStatus(data.error || 'Could not save fan driver.', '#fca5a5');
+    }
+    function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+    function setStatus(msg, color = '#38bdf8') {
+      const el = document.getElementById('settingsStatus');
+      el.style.color = color;
+      el.innerText = msg;
+    }
+
+    async function saveAtombergConfig(enabled) {
+      setStatus(enabled ? 'Connecting to Atomberg API...' : 'Switching Fan to Simulator...');
+      const res = await fetch('/api/config/atomberg', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          api_key: document.getElementById('cfgApiKey').value,
+          refresh_token: document.getElementById('cfgRefreshToken').value,
+          device_id: document.getElementById('cfgDeviceId').value, enabled,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) { appConfig = data.config; appState = data.state; renderState(); setStatus(enabled ? `Connected! Found ${(data.result.devices || []).length} fan(s).` : 'Fan Simulator mode active.', '#86efac'); }
+      else setStatus(data.error || 'Failed to connect Atomberg.', '#fca5a5');
+    }
+
+    async function scanAndroidTV() {
+      const box = document.getElementById('tvScanResults');
+      box.innerText = 'Scanning Wi-Fi for Android TVs (port 5555)...';
+      const res = await fetch('/api/tv/scan');
+      const data = await res.json();
+      if (data.devices && data.devices.length) {
+        box.innerHTML = 'Found: ' + data.devices.map(d => `<button class="chip" onclick="document.getElementById('cfgTvHost').value='${d.ip}'">${d.ip}:${d.port}</button>`).join(' ');
+      } else box.innerText = 'No ADB port 5555 found automatically. Enter TV IP manually.';
+    }
+
+    async function saveAndroidTVConfig(enabled) {
+      setStatus(enabled ? 'Connecting & pairing Android TV (check TV popup)...' : 'Switching TV to Simulator...');
+      const res = await fetch('/api/config/android_tv', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          host: document.getElementById('cfgTvHost').value,
+          port: Number(document.getElementById('cfgTvPort').value || 5555),
+          mac_address: document.getElementById('cfgTvMac').value,
+          enabled,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        appConfig = data.config; appState = data.state; renderState();
+        const info = (data.result && data.result.info) || {};
+        if (info.mac_address) document.getElementById('cfgTvMac').value = info.mac_address;
+        setStatus(enabled ? `Paired with ${info.manufacturer || ''} ${info.model || 'Android TV'}!` : 'TV Simulator mode active.', '#86efac');
+      } else setStatus(data.error || 'Android TV connection failed.', '#fca5a5');
+    }
+
+    async function testDevice(device) {
+      setStatus(`Testing ${device.toUpperCase()} connection...`);
+      const res = await fetch('/api/test/device', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        if (data.state) appState = data.state;
+        if (data.config) appConfig = data.config;
+        renderState();
+        setStatus(data.message || `${device.toUpperCase()} OK!`, '#86efac');
+      } else {
+        setStatus(data.error || `${device.toUpperCase()} test failed!`, '#fca5a5');
+      }
+    }
+
+    async function discoverBroadlink() {
+      setStatus('Scanning Wi-Fi for Broadlink IR blaster...');
+      const res = await fetch('/api/ir/discover');
+      const data = await res.json();
+      if (data.ok && data.devices.length) {
+        document.getElementById('cfgBroadlinkHost').value = data.devices[0].host;
+        document.getElementById('cfgFanBroadlinkHost').value = data.devices[0].host;
+        setStatus(`Found ${data.devices[0].model} at ${data.devices[0].host}`, '#86efac');
+      } else setStatus(data.error || 'No Broadlink device found.', '#fca5a5');
+    }
+
+    async function saveBroadlinkConfig(enabled) {
+      const res = await fetch('/api/config/broadlink', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ host: document.getElementById('cfgBroadlinkHost').value, enabled }),
+      });
+      const data = await res.json();
+      if (data.ok) { appConfig = data.config; appState = data.state; renderState(); setStatus(enabled ? 'Broadlink IR enabled!' : 'Broadlink IR disabled.', '#86efac'); }
+    }
+
+    async function learnIR(slot) {
+      const blHost = document.getElementById('cfgFanBroadlinkHost').value || document.getElementById('cfgBroadlinkHost').value;
+      setStatus(`Point remote at Broadlink and press button for "${slot}" within 12s...`);
+      const res = await fetch('/api/ir/learn', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slot, host: blHost }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById('learnedSlotsInfo').innerText = 'Saved IR Slots: ' + (data.slots || []).join(', ');
+        setStatus(`Learned IR code for ${slot}!`, '#86efac');
+      } else setStatus(data.error || 'Failed to learn IR code.', '#fca5a5');
+    }
+
+    async function saveBridgesConfig() {
+      const res = await fetch('/api/config/preferences', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bridges: {
+            ha_url: document.getElementById('cfgHaUrl').value,
+            ha_token: document.getElementById('cfgHaToken').value,
+            ha_ac_entity: document.getElementById('cfgHaAc').value,
+            ha_tv_entity: document.getElementById('cfgHaTv').value,
+            ac_webhook_url: document.getElementById('cfgAcWebhook').value,
+            tv_webhook_url: document.getElementById('cfgTvWebhook').value,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) { appConfig = data.config; appState = data.state; renderState(); setStatus('Home Assistant & Webhook settings saved!', '#86efac'); }
+    }
+
+    if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
+    loadState();
+  </script>
+</body>
+</html>

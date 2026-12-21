@@ -1,0 +1,43 @@
+{
+  "fan": {
+    "name": "Atomberg Smart Fan",
+    "power": true,
+    "speed": 3,
+    "sleep": false,
+    "timer": 0,
+    "led": false,
+    "brightness": 80,
+    "light_mode": "daylight",
+    "online": true,
+    "mode": "simulator"
+  },
+  "ac": {
+    "name": "Bedroom Split AC",
+    "power": false,
+    "temperature": 24,
+    "mode": "cool",
+    "fan_speed": "auto",
+    "online": true,
+    "mode_source": "simulator"
+  },
+  "tv": {
+    "name": "Living Room Android TV",
+    "power": false,
+    "volume": 25,
+    "muted": false,
+    "channel": 101,
+    "app": "Live TV",
+    "online": true,
+    "mode_source": "simulator"
+  },
+  "history": [
+    {
+      "time": "11:56:20",
+      "user": "Billa pankha chalu kar da",
+      "reply": "हाँ मालिक! Atomberg पंखा चालू कर देहनी, स्पीड 3 पे बा।",
+      "language": "bhojpuri",
+      "device": "fan",
+      "action": "on"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Billa Smart Home Assistant",
+  "short_name": "Billa",
+  "description": "Hindi, English & Bhojpuri Voice Assistant for Atomberg Fan, Android TV & AC",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#0f1b38",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

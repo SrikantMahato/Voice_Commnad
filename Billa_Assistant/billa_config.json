@@ -1,0 +1,37 @@
+{
+  "assistant_name": "Billa",
+  "reply_lang": "auto",
+  "listen_lang": "hi-IN",
+  "wake_mode": true,
+  "atomberg": {
+    "enabled": false,
+    "api_key": "",
+    "refresh_token": "",
+    "device_id": "",
+    "device_name": "Atomberg Smart Fan",
+    "devices": []
+  },
+  "android_tv": {
+    "enabled": false,
+    "host": "",
+    "port": 5555,
+    "model": "Living Room Android TV"
+  },
+  "broadlink": {
+    "enabled": false,
+    "host": "",
+    "model": "Broadlink IR Blaster"
+  },
+  "bridges": {
+    "ac_webhook_url": "",
+    "tv_webhook_url": "",
+    "ha_url": "",
+    "ha_token": "",
+    "ha_ac_entity": "",
+    "ha_tv_entity": ""
+  },
+  "security": {
+    "session_secret": "e74f1e8d85980d760d1252c9b8efc7daef34017219b6dbc849b9c03dd483d0be"
+  },
+  "users": []
+}

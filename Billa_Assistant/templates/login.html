@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1b38" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <title>Billa — Login / Create Account</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(15, 23, 42, 0.9);
+      --border: rgba(56, 189, 248, 0.22);
+      --cyan: #38bdf8;
+      --blue: #2563eb;
+      --green: #22c55e;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top center, #0f1b38 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 24px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(56, 189, 248, 0.1);
+    }
+    .brand-head {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .orb-logo {
+      width: 68px; height: 68px; border-radius: 50%; margin: 0 auto 12px;
+      background: radial-gradient(circle at 35% 30%, #38bdf8, #1d4ed8 75%);
+      display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #04101f;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.45);
+    }
+    .brand-head h1 { font-size: 22px; letter-spacing: 0.4px; }
+    .brand-head p { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+    .notice {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #bae6fd;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #060a14;
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      padding: 10px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+    }
+    .pane { display: none; }
+    .pane.active { display: block; }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px;
+    }
+    .phone-wrap {
+      display: flex; align-items: center;
+      background: #060a14; border: 1px solid var(--border); border-radius: 11px;
+      overflow: hidden;
+    }
+    .phone-wrap:focus-within { border-color: var(--cyan); }
+    .cc-prefix {
+      padding: 12px 11px; font-size: 14px; font-weight: 700; color: var(--cyan);
+      border-right: 1px solid rgba(148, 163, 184, 0.18); background: rgba(56, 189, 248, 0.06);
+    }
+    input {
+      width: 100%; background: #060a14; border: 1px solid var(--border);
+      border-radius: 11px; padding: 12px 13px; font-size: 15px; color: var(--text); outline: none;
+    }
+    input:focus { border-color: var(--cyan); }
+    .phone-wrap input {
+      border: none; border-radius: 0; letter-spacing: 1.5px; font-weight: 600;
+    }
+    .submit-btn {
+      width: 100%; padding: 13px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+      transition: transform 0.15s ease;
+    }
+    .submit-btn:hover { transform: translateY(-1px); }
+
+    .msg-box {
+      margin-top: 14px; padding: 10px 12px; border-radius: 10px;
+      font-size: 13px; line-height: 1.4; display: none;
+    }
+    .msg-box.err { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .msg-box.ok { display: block; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.4); color: #86efac; }
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <div class="brand-head">
+      <div class="orb-logo">B</div>
+      <h1>Billa Smart Home</h1>
+      <p>Hindi • English • Bhojpuri Voice Assistant</p>
+    </div>
+
+    <div id="firstTimeNotice" class="notice" style="display:none;">
+      <b>First Time Setup:</b> Pehle apna <b>Mobile Number</b> se Account Create karein, uske baad Login karein!
+    </div>
+
+    <div class="tabs">
+      <button id="tabBtnLogin" class="tab-btn" onclick="switchAuthTab('login')">Login</button>
+      <button id="tabBtnRegister" class="tab-btn" onclick="switchAuthTab('register')">Create Account</button>
+    </div>
+
+    <!-- Login Form -->
+    <form id="paneLogin" class="pane" onsubmit="handleLogin(event)">
+      <div class="field">
+        <label>Registered Mobile Number (10 digits)</label>
+        <div class="phone-wrap">
+          <span class="cc-prefix">+91</span>
+          <input id="loginMobile" type="tel" inputmode="numeric" maxlength="14" placeholder="9876543210" required />
+        </div>
+      </div>
+      <button type="submit" class="submit-btn">Login with Mobile Number</button>
+    </form>
+
+    <!-- Create Account Form -->
+    <form id="paneRegister" class="pane" onsubmit="handleRegister(event)">
+      <div class="field">
+        <label>Aapka Naam (Optional)</label>
+        <input id="regName" type="text" maxlength="40" placeholder="e.g. Srikant" />
+      </div>
+      <div class="field">
+        <label>Mobile Number (10 digits)</label>
+        <div class="phone-wrap">
+          <span class="cc-prefix">+91</span>
+          <input id="regMobile" type="tel" inputmode="numeric" maxlength="14" placeholder="9876543210" required />
+        </div>
+      </div>
+      <button type="submit" class="submit-btn">Create Account</button>
+    </form>
+
+    <div id="authMsg" class="msg-box"></div>
+  </div>
+
+  <script>
+    const HAS_ACCOUNTS = {{ 'true' if has_accounts else 'false' }};
+
+    function showMsg(text, isOk = false) {
+      const box = document.getElementById('authMsg');
+      box.className = 'msg-box ' + (isOk ? 'ok' : 'err');
+      box.innerText = text;
+    }
+
+    function clearMsg() {
+      const box = document.getElementById('authMsg');
+      box.className = 'msg-box';
+      box.innerText = '';
+    }
+
+    function switchAuthTab(tab, keepMsg = false) {
+      if (!keepMsg) clearMsg();
+      const isLogin = tab === 'login';
+      document.getElementById('tabBtnLogin').classList.toggle('active', isLogin);
+      document.getElementById('tabBtnRegister').classList.toggle('active', !isLogin);
+      document.getElementById('paneLogin').classList.toggle('active', isLogin);
+      document.getElementById('paneRegister').classList.toggle('active', !isLogin);
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      clearMsg();
+      const name = document.getElementById('regName').value.trim();
+      const mobile = document.getElementById('regMobile').value.trim();
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, mobile }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById('firstTimeNotice').style.display = 'none';
+        document.getElementById('loginMobile').value = (data.user && data.user.mobile) || mobile;
+        switchAuthTab('login', true);
+        showMsg(data.message || 'Account ban gaya! Ab apne mobile number se Login karein.', true);
+      } else {
+        showMsg(data.error || 'Account create nahi ho paya.');
+        if (res.status === 409) {
+          document.getElementById('loginMobile').value = mobile;
+        }
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      clearMsg();
+      const mobile = document.getElementById('loginMobile').value.trim();
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showMsg('Login successful! Opening Billa...', true);
+        window.location.href = '/';
+      } else {
+        showMsg(data.error || 'Login failed.');
+        if (data.needs_register) {
+          document.getElementById('regMobile').value = mobile;
+        }
+      }
+    }
+
+    // First-time user: start on Create Account; returning user: start on Login
+    if (!HAS_ACCOUNTS) {
+      document.getElementById('firstTimeNotice').style.display = 'block';
+      switchAuthTab('register', true);
+    } else {
+      switchAuthTab('login', true);
+    }
+  </script>
+</body>
+</html>
