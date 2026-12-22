@@ -46,26 +46,32 @@ WAKE_WORDS_DEV = (
 )
 
 BHOJPURI_MARKERS = {
-    "ba", "baa", "baate", "bate", "bara", "bada", "baani", "bani", "chalat", "bajat",
-    "ka", "kaa", "kaisan", "kaise ba", "ka haal", "haal ba",
-    "rauwa", "raura", "hamar", "tohar", "hamra", "tohra",
-    "kara", "kar da", "karda", "kardi", "kar di", "da", "deha", "diha",
-    "chala da", "chalawa", "chalu kar da", "chalu kara", "band kar da", "band kara",
-    "bujha", "bujha da", "buta", "buta da", "bar da", "suta", "suta da",
-    "badha da", "ghata da", "kam kar da", "tej kar da", "laga da", "khol da", "badal da",
-    "sagri", "sagre", "sabh", "sabhe", "tanik", "tani", "maalik", "malik", "bhaiya", "babu",
-    "ke speed", "ke awaaz", "ke awaz", "ke light", "ke batti", "ke channel", "ke volume",
-    "बा", "बाटे", "बाड़", "बाड़े", "बाड़ी", "बानी", "चलत", "बजत",
-    "का", "कइसन", "का हाल", "रउआ", "रउरा", "हमर", "हमार", "तोहर", "तोहार", "हमरा", "तोहरा",
-    "करा", "कर द", "कर दा", "कर दी", "करद", "द", "दा", "दी",
-    "चला द", "चला दा", "चालू कर द", "चालू कर दा", "चालू करा",
-    "बंद कर द", "बंद कर दा", "बंद करा", "लगा द", "लगा दा",
-    "बदल द", "बदल दा", "बदला", "खोल द", "खोल दा",
+    "ba", "baa", "baate", "bate", "bara", "bada", "baani", "bani", "chalat", "bajat", "barat",
+    "bhail", "hoi", "gail", "aail", "hota",
+    "ka", "kaa", "kaisan", "kaise ba", "ka haal", "haal ba", "ka bhail",
+    "rauwa", "raura", "hamar", "hamra", "tohar", "tohra", "okara",
+    "kara", "kar da", "karda", "kardi", "kar di", "kar diha", "kar deha", "kar dein",
+    "da", "deha", "diha", "dein", "ek go", "du go",
+    "chala da", "chalawa", "chalu kar da", "chalu kara", "chalu kar diha", "band kar da", "band kara", "band kar diha",
+    "bujha", "bujha da", "buta", "buta da", "bar da", "baar da", "suta", "suta da", "jalawa",
+    "badha da", "ghata da", "kam kar da", "tej kar da", "tez kar da", "laga da", "laga diha", "khol da", "badal da",
+    "bata da", "batawa", "suna da", "sunawa", "baja da", "dikha da", "rok da", "rakh da",
+    "sagri", "sagre", "sabh", "sabhe", "tanik", "tani", "tanni", "maalik", "malik", "bhaiya", "babu",
+    "ke speed", "ke awaaz", "ke awaz", "ke light", "ke batti", "ke channel", "ke volume", "ke mausam", "ke tapman",
+    "बा", "बाटे", "बाड़", "बाड़े", "बाड़ी", "बानी", "चलत", "बजत", "बारत",
+    "भइल", "होई", "गइल", "आइल",
+    "का", "कइसन", "का हाल", "का भइल", "रउआ", "रउरा", "हमर", "हमरा", "तोहर", "तोहरा", "ओकरा",
+    "करा", "कर द", "कर दा", "कर दी", "कर दीं", "कर दिहा", "कर देह", "करद", "क द", "क दा", "द", "दा", "दीं", "दिहा",
+    "चला द", "चला दा", "चलावा", "चालू कर द", "चालू कर दा", "चालू करा", "चालू कर दीं",
+    "हॉल में चला", "बेडरूम में चला", "किचन में चला", "में चला",
+    "बंद कर द", "बंद कर दा", "बंद करा", "लगा द", "लगा दा", "लगावा",
+    "बदल द", "बदल दा", "बदला", "खोल द", "खोल दा", "खोल दीं",
     "बुझा", "बुझा द", "बुझा दा", "बुता", "बुता द", "बुता दा",
-    "बार द", "बार दा", "सुता द", "सुता दा",
+    "बार द", "बार दा", "सुता द", "सुता दा", "जला द", "जला दा",
     "बढ़ा द", "बढ़ा दा", "घटा द", "घटा दा", "कम कर द", "कम कर दा", "तेज कर द", "तेज कर दा",
-    "सगरी", "सगरे", "तनिक", "तनी", "मालिक",
-    "के स्पीड", "के आवाज", "के लाइट", "के बत्ती", "के चैनल", "के वॉल्यूम",
+    "बता द", "बता दा", "बतावा", "सुना द", "सुना दा", "सुनावा", "बजा द", "बजा दा", "दिखा द", "रोक द",
+    "सगरी", "सगरे", "तनिक", "तनी", "मालिक", "गो", "एक गो", "दु गो",
+    "के स्पीड", "के आवाज", "के लाइट", "के बत्ती", "के चैनल", "के वॉल्यूम", "के मौसम", "के तापमान",
     "पंखा के", "टीवी के", "एसी के", "बत्ती के",
 }
 
@@ -74,10 +80,12 @@ HINDI_MARKERS = {
     "chalao", "chala do", "chalu", "band", "band karo", "band kar do",
     "badhao", "badha do", "kam karo", "kam kar do", "ghatao", "jalao",
     "jala do", "khol do", "kholo", "laga do", "lagao", "par", "pe",
+    "chalo", "jao", "me chalo", "me jao", "me bolo", "bolo",
     "pankha", "batti", "bijli", "awaaz", "awaz", "thoda", "mein",
     "dhanyawad", "shukriya", "namaste", "kaise ho", "kya",
     "है", "हैं", "करो", "करिए", "कीजिए", "कर दो", "चलाओ", "कर दीजिए",
     "चला दो", "बंद करो", "बढ़ाओ", "कम करो", "घटाओ", "जलाओ", "बदल दो", "लगा दो", "खोल दो",
+    "चलो", "जा", "जाओ", "में चलो", "में जा", "बोलो",
     "पंखा", "बत्ती", "आवाज", "नमस्ते", "कैसे हो", "क्या", "मेरा", "थोड़ा",
 }
 
@@ -167,12 +175,12 @@ def detect_language(text: str, forced: str = "auto") -> str:
 
     # Strong Bhojpuri endings / patterns (any single unambiguous match = bhojpuri)
     if re.search(
-        r"\b(kar\s*da|kar\s*di|kara|laga\s*da|chala\s*da|badha\s*da|ghata\s*da|kam\s*kar\s*da|badal\s*da|khol\s*da|bujha\s*da|buta\s*da|bar\s*da|suta\s*da|ba|baa|baate|bate|bara|baani|ka\s+haal|kaisan|rauwa|raura|hamar|tohar|chalat|sagri|sagre|tanik|tani)\b",
+        r"\b(?:(?:kar|k|chalu|band|chala|laga|badha|ghata|kam|tez|tej|bata|suna|dikha|baja|khol|jala|bujha|buta|bar|baar|suta|rok|lock|unlock|badal|hata|rakh|de)\s*(?:da|di|diha|deha|dein|deya)|kara|ba|baa|baate|bate|bara|baani|ka\s+haal|ka\s+bhail|kaisan|rauwa|raura|hamar|hamra|tohar|tohra|chalat|bhail|hoi|sagri|sagre|tanik|tani|tanni|ek\s+go|du\s+go|sunawa|batawa|chalawa|lagawa|diha|deha)\b",
         lowered,
     ):
         bho_score += 3
     if re.search(
-        r"(?<![\w\u0900-\u097F])(करा|कर\s*द|कर\s*दा|कर\s*दी|चला\s*द|चला\s*दा|लगा\s*द|लगा\s*दा|बदल\s*द|बदल\s*दा|खोल\s*द|खोल\s*दा|बुझा|बुझा\s*द|बुझा\s*दा|बुता|बुता\s*द|बुता\s*दा|बार\s*द|बार\s*दा|बढ़ा\s*द|बढ़ा\s*दा|घटा\s*द|घटा\s*दा|कम\s*कर\s*द|कम\s*कर\s*दा|तेज\s*कर\s*द|तेज\s*कर\s*दा|बा|बाटे|बाड़|बाड़े|बाड़ी|बानी|रउआ|रउरा|कइसन|का\s+हाल|हमार|तोहार|चलत|सगरी|सगरे|तनिक|तनी)(?![\w\u0900-\u097F])",
+        r"(?<![\w\u0900-\u097F])(?:(?:कर|क|चला|चलू|चालू|बंद|लगा|बता|सुना|बजा|दिखा|खोल|बदल|बढ़ा|घटा|जला|बुझा|बुता|बार|सुता|रोक|लॉक|अनलॉक|हटा|रख|दे)\s*(?:द|दा|दी|दीं|दिहा|देह|दें)|(?:में|पर|पे)\s+चला|करा|द|दा|दीं|दिहा|बा|बाटे|बाड़|बाड़े|बाड़ी|बानी|रउआ|रउरा|कइसन|का\s+हाल|का\s+भइल|हमर|हमरा|तोहर|तोहार|तोहरा|चलत|भइल|होई|सगरी|सगरे|तनिक|तनी|एक\s+गो|दु\s+गो|सुनावा|बतावा|चलावा|लगावा)(?![\w\u0900-\u097F])",
         text,
     ):
         bho_score += 3
@@ -192,6 +200,25 @@ def detect_language(text: str, forced: str = "auto") -> str:
         return "hindi"
 
     return "english"
+
+
+def has_explicit_hindi_marker(text: str) -> bool:
+    """Return True only when text contains explicit Hindi-specific grammar/verbs (not bare Devanagari nouns)."""
+    lowered = (text or "").lower()
+    explicit_hin = (
+        "hai", "hain", "karo", "kariye", "kijiye", "kar do", "kardo", "chala do", "chalao",
+        "band karo", "band kar do", "badhao", "badha do", "kam karo", "kam kar do", "ghatao",
+        "jalao", "jala do", "kholo", "khol do", "lagao", "laga do", "batao", "sunao", "kaise ho",
+        "chalo", "jao", "me chalo", "me jao", "me bolo", "bolo",
+        "है", "हैं", "करो", "करिए", "कीजिए", "कर दो", "कर दीजिए", "चला दो", "चलाओ",
+        "बंद करो", "बंद कर दो", "बढ़ाओ", "बढ़ा दो", "कम करो", "कम कर दो", "घटाओ",
+        "जलाओ", "जला दो", "खोलो", "खोल दो", "लगाओ", "लगा दो", "बताओ", "सुनाओ", "कैसे हो", "कैसा है",
+        "चलो", "जाओ", "जा", "में चलो", "में जा", "बोलो",
+    )
+    for m in explicit_hin:
+        if re.search(rf"(?<![\w\u0900-\u097F]){re.escape(m)}(?![\w\u0900-\u097F])", lowered):
+            return True
+    return False
 
 
 def extract_number(text: str) -> Optional[int]:
@@ -380,19 +407,69 @@ def _extract_tv_type_text(text: str) -> str:
     return re.sub(r"\s+", " ", lhs).strip(" :,-?!")
 
 
+DEVANAGARI_CITIES: Dict[str, str] = {
+    "पटना": "Patna", "दिल्ली": "Delhi", "नई दिल्ली": "New Delhi",
+    "मुंबई": "Mumbai", "कोलकाता": "Kolkata", "बेंगलुरु": "Bengaluru",
+    "बैंगलोर": "Bengaluru", "हैदराबाद": "Hyderabad", "चेन्नई": "Chennai",
+    "पुणे": "Pune", "जयपुर": "Jaipur", "लखनऊ": "Lucknow",
+    "वाराणसी": "Varanasi", "बनारस": "Varanasi", "गोरखपुर": "Gorakhpur",
+    "रांची": "Ranchi", "भोपाल": "Bhopal", "इंदौर": "Indore",
+    "सूरत": "Surat", "अहमदाबाद": "Ahmedabad", "प्रयागराज": "Prayagraj",
+    "इलाहाबाद": "Prayagraj", "कानपुर": "Kanpur", "आगरा": "Agra",
+    "अयोध्या": "Ayodhya", "नोएडा": "Noida", "गुरुग्राम": "Gurugram",
+    "चंडीगढ़": "Chandigarh", "शिमला": "Shimla", "मनाली": "Manali",
+    "गोवा": "Goa", "गया": "Gaya", "मुजफ्फरपुर": "Muzaffarpur",
+    "दरभंगा": "Darbhanga", "भागलपुर": "Bhagalpur", "पूर्णिया": "Purnia",
+}
+
+
+def _normalize_city_name(raw_city: str) -> str:
+    c = (raw_city or "").strip(" ,.?!")
+    if not c:
+        return ""
+    if c in DEVANAGARI_CITIES:
+        return DEVANAGARI_CITIES[c]
+    for dev_k, eng_v in DEVANAGARI_CITIES.items():
+        if dev_k in c:
+            return eng_v
+    return c
+
+
 def _extract_weather_city(text: str) -> str:
-    """Extract optional city name from weather queries."""
+    """Extract optional city/location name from weather or temperature queries."""
+    for dev_k, eng_v in DEVANAGARI_CITIES.items():
+        if dev_k in text:
+            return eng_v
+
     m = re.search(
-        r"(?:\b(?:in|of|at|for)\s+([a-zA-Z][a-zA-Z\s]{1,24}?)|\b([a-zA-Z]{3,20})\s+(?:ka|ke|ki|me|mein)\s+(?:mausam|weather|barish|rain|temperature|temp))",
+        r"(?:\b(?:in|of|at|for)\s+([a-zA-Z\u0900-\u097F][a-zA-Z\u0900-\u097F\s]{1,24}?)(?=\s+(?:today|tomorrow|right|now|currently|ka|ke|ki)\b|[.,?!]|$)"
+        r"|\b([a-zA-Z\u0900-\u097F]{3,20})\s+(?:ka|ke|ki|me|mein|par|pe|का|के|की|में)\s+(?:(?:aaj|abhi|kitna|kitni|kaisa|kaisi|kal|आज|अभी|कितना|कितनी|कैसा)\s+)*(?:mausam|weather|barish|rain|temperature|temp|tapman|taapman|garmi|thand|मौसम|बारिश|तापमान|टेंपरेचर|टेम्परेचर|गर्मी|ठंड))",
         text,
         flags=re.IGNORECASE,
     )
+    stops = (
+        "today", "aaj", "abhi", "kal", "yahan", "bahar", "outside", "tomorrow", "current", "now", "live",
+        "what", "is", "the", "tell", "me", "batao", "bata", "btai", "kitna", "kitni", "kaisa", "kaisi", "kya",
+        "hai", "ba", "hoga", "hogi", "ka", "ke", "ki", "me", "mein", "par", "pe", "in", "of", "at", "for",
+        "mausam", "weather", "barish", "rain", "forecast", "temperature", "temp", "tapman", "taapman", "garmi", "thand",
+        "आज", "अभी", "कल", "यहाँ", "बाहर", "क्या", "है", "बा", "होगा", "होगी", "कैसा", "कितना", "कितनी",
+        "बताओ", "बता", "का", "के", "की", "में", "पर", "मौसम", "बारिश", "तापमान", "टेंपरेचर", "टेम्परेचर", "गर्मी", "ठंड",
+    )
     if m:
         candidate = (m.group(1) or m.group(2) or "").strip()
-        for stop in ("today", "aaj", "kal", "yahan", "tomorrow", "ka", "ke", "ki", "me", "mein", "mausam", "weather", "barish"):
-            candidate = re.sub(rf"\b{stop}\b", "", candidate, flags=re.I).strip()
+        for stop in stops:
+            candidate = re.sub(rf"(?<![\w\u0900-\u097F]){re.escape(stop)}(?![\w\u0900-\u097F])", "", candidate, flags=re.I).strip()
+        candidate = re.sub(r"\s+", " ", candidate).strip(" ,.?!")
         if len(candidate) >= 2:
-            return candidate
+            return _normalize_city_name(candidate)
+
+    # Fallback: strip weather/question filler words (handles "Delhi temperature", "Goa weather")
+    cleaned = " " + text + " "
+    for stop in stops:
+        cleaned = re.sub(rf"(?<![\w\u0900-\u097F]){re.escape(stop)}(?![\w\u0900-\u097F])", " ", cleaned, flags=re.I)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,.?!")
+    if 2 <= len(cleaned) <= 25 and not re.search(r"\d", cleaned):
+        return _normalize_city_name(cleaned)
     return ""
 
 
@@ -536,6 +613,53 @@ def _parse_intent_core(
     has_status = _contains_any(text, status_terms)
     has_greet = _contains_any(text, greet_terms)
     has_time = _contains_any(text, time_terms)
+
+    # 0.1 Persistent Voice Reply Language Switch ("Bhojpuri me jawab do", "Speak in English", "Auto language")
+    has_lang_cue = _contains_any(
+        text,
+        ("bolo", "jawab", "jawad", "baat", "reply", "speak", "talk", "language", "bhasha", "sirf", "only", "mode", "always", "hamesha", "बोलो", "बोला", "जवाब", "बात", "भाषा", "सिर्फ", "हमेशा", "मोड"),
+    )
+    if _contains_any(text, ("auto language", "auto mode", "auto reply", "sab bhasha", "all languages", "ऑटो भाषा", "ऑटो मोड")):
+        return {
+            "raw_text": raw_text,
+            "command_text": text,
+            "wake_detected": woke,
+            "language": detect_language(raw_text, "auto"),
+            "device": "assistant",
+            "action": "set_language",
+            "params": {"reply_lang": "auto"},
+        }
+    if has_lang_cue or _contains_any(text, ("bhojpuri me", "hindi me", "english me", "in bhojpuri", "in hindi", "in english", "भोजपुरी में", "हिंदी में", "हिन्दी में", "इंग्लिश में", "अंग्रेजी में")):
+        if _contains_any(text, ("bhojpuri", "भोजपुरी")):
+            return {
+                "raw_text": raw_text,
+                "command_text": text,
+                "wake_detected": woke,
+                "language": "bhojpuri",
+                "device": "assistant",
+                "action": "set_language",
+                "params": {"reply_lang": "bhojpuri"},
+            }
+        if _contains_any(text, ("hindi", "हिंदी", "हिन्दी")):
+            return {
+                "raw_text": raw_text,
+                "command_text": text,
+                "wake_detected": woke,
+                "language": "hindi",
+                "device": "assistant",
+                "action": "set_language",
+                "params": {"reply_lang": "hindi"},
+            }
+        if _contains_any(text, ("english", "अंग्रेजी", "इंग्लिश")):
+            return {
+                "raw_text": raw_text,
+                "command_text": text,
+                "wake_detected": woke,
+                "language": "english",
+                "device": "assistant",
+                "action": "set_language",
+                "params": {"reply_lang": "english"},
+            }
 
     # 0. Smart Scenes (1 command -> multiple appliances)
     scene_map = {
@@ -728,6 +852,24 @@ def _parse_intent_core(
             "action": "on",
             "params": {},
         }
+
+    # 2.8 Location Weather & Outside Temperature (check before AC so "<City> ka temperature" works!)
+    weather_only_terms = ("weather", "mausam", "barish", "rain", "forecast", "dhoop", "thand", "garmi", "मौसम", "बारिश", "धूप", "ठंड", "गर्मी")
+    temp_query_terms = ("temperature", "temp", "tapman", "taapman", "तापमान", "टेंपरेचर", "टेम्परेचर")
+    explicit_ac_hw = _contains_any(text, ("ac", "a.c", "a c", "air conditioner", "aircon", "aisi", "एसी", "ऐसी", "ए सी", "ए.सी"))
+    if not (is_fan or is_tv or is_led or is_plug or explicit_ac_hw):
+        if _contains_any(text, weather_only_terms) or (
+            _contains_any(text, temp_query_terms) and num is None and not has_up and not has_down and not has_on and not has_off
+        ):
+            return {
+                "raw_text": raw_text,
+                "command_text": text,
+                "wake_detected": woke,
+                "language": lang,
+                "device": "assistant",
+                "action": "weather",
+                "params": {"city": _extract_weather_city(text)},
+            }
 
     # 3. AC Control
     if is_ac:
@@ -1141,7 +1283,7 @@ def _parse_intent_core(
                 "action": "shayari",
                 "params": {},
             }
-        if _contains_any(text, ("date", "tarikh", "tareekh", "aaj ka din", "kaun sa din", "day today", "today date", "तारीख", "आज कौन सा दिन", "आज का दिन")):
+        if _contains_any(text, ("date", "tarikh", "tareekh", "aaj ka din", "kaun sa din", "kaun din", "kaun sa din ba", "kaun din ba", "kawan din", "day today", "today date", "तारीख", "आज कौन सा दिन", "आज कौन दिन", "कौन दिन", "कवन दिन", "आज का दिन")):
             return {
                 "raw_text": raw_text,
                 "command_text": text,
@@ -1313,6 +1455,21 @@ def _parse_intent_core(
                 "params": {},
             }
 
+    # 5.8 Room Navigation before bare-action fallback ("हॉल में चला", "बेडरूम में चला दा", "hall me chalo")
+    nav_room = _extract_room(raw_text)
+    if nav_room and not (is_fan or is_led or is_ac or is_tv or is_plug or is_all):
+        if _contains_any(text, ("chalo", "chala", "chala da", "ja", "jao", "aao", "switch", "select", "enter", "चलो", "चला", "चला दा", "जा", "जाओ", "सेलेक्ट", "स्विच")):
+            return {
+                "raw_text": raw_text,
+                "command_text": text,
+                "wake_detected": woke,
+                "language": lang,
+                "device": "room",
+                "action": "select",
+                "params": {"room": nav_room},
+                "room": nav_room,
+            }
+
     # 6. Context & Bare-Action Fallbacks (so Billa understands natural short commands!)
     if num is not None and 16 <= num <= 30 and not is_tv and not is_fan:
         return {
@@ -1433,6 +1590,13 @@ def parse_best_intent(
 
     best = parse_intent(cleaned[0], forced_lang=forced_lang, last_device=last_device)
     if best.get("action") not in ("unknown", "wake"):
+        # Check if STT alternatives contain the Bhojpuri variant of the command (e.g. "कर दो" #1 vs "कर द" #2)
+        if forced_lang == "auto" and best.get("language") != "bhojpuri":
+            for alt in cleaned[1:]:
+                alt_cand = parse_intent(alt, forced_lang=forced_lang, last_device=last_device)
+                if alt_cand.get("language") == "bhojpuri" and alt_cand.get("action") not in ("unknown", "wake"):
+                    best["language"] = "bhojpuri"
+                    break
         return best
 
     for alt in cleaned[1:]:
@@ -1514,6 +1678,27 @@ def build_reply(intent: Dict[str, Any], states: Dict[str, Any], extra: Optional[
         if lang == "hindi":
             return "टीवी पर किड्स लॉक चालू है। कृपया पहले टीवी अनलॉक करें।", tts_lang
         return "TV is locked by Kids Lock. Say 'unlock TV' first.", tts_lang
+
+    if extra.get("already_on") or extra.get("already_off"):
+        dev_names = {
+            "fan": ("पंखा", "पंखा", "Smart fan"),
+            "light": ("लाइट", "लाइट", "Room light"),
+            "plug": ("स्मार्ट प्लग / गीजर", "स्मार्ट प्लग / गीज़र", "Smart plug"),
+            "ac": ("AC", "एसी", "AC"),
+            "tv": ("TV", "टीवी", "TV"),
+        }
+        bho_n, hin_n, eng_n = dev_names.get(dev or "", ("डिवाइस", "डिवाइस", "Device"))
+        if extra.get("already_on"):
+            if lang == "bhojpuri":
+                return f"मालिक, {bho_n} पहिले से ही चालू बा!", tts_lang
+            if lang == "hindi":
+                return f"जी, {hin_n} पहले से ही चालू है।", tts_lang
+            return f"{eng_n} is already ON.", tts_lang
+        if lang == "bhojpuri":
+            return f"मालिक, {bho_n} पहिले से ही बंद बा!", tts_lang
+        if lang == "hindi":
+            return f"जी, {hin_n} पहले से ही बंद है।", tts_lang
+        return f"{eng_n} is already OFF.", tts_lang
 
     if extra.get("brain_reply"):
         base_r = str(extra["brain_reply"])
@@ -1642,6 +1827,15 @@ def build_reply(intent: Dict[str, Any], states: Dict[str, Any], extra: Optional[
             return f"Room light is {'ON' if light.get('power') else 'OFF'} at {br}% ({col}).", tts_lang
 
     if dev == "assistant":
+        if act == "set_language":
+            target_l = params.get("reply_lang", "auto")
+            if target_l == "bhojpuri":
+                return "ठीक बा मालिक! अब से हम हमेशा भोजपुरी में ही जवाब देब।", "hi-IN"
+            if target_l == "hindi":
+                return "ठीक है, अब से मैं हमेशा हिंदी में ही जवाब दूँगा।", "hi-IN"
+            if target_l == "english":
+                return "Got it! From now on, I will always reply in English.", "en-IN"
+            return "Auto language mode enabled — मैं आपकी भाषा अपने आप समझ लूँगा।", "hi-IN"
         if act == "wake":
             if lang == "bhojpuri":
                 return "हाँ मालिक? बोलिए!", tts_lang

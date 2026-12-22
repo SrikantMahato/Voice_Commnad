@@ -1314,7 +1314,19 @@ class SmartHomeHub:
         prev_plug = dict(self.state.get("plug", {}))
 
         try:
-            if dev == "scene":
+            if _depth == 0 and dev in ("fan", "light", "plug", "ac", "tv") and act in ("on", "off"):
+                cur_dev = self.state.get(dev, {})
+                cur_power = bool(cur_dev.get("power"))
+                if act == "on" and cur_power and not (dev == "tv" and cur_dev.get("kids_lock")):
+                    execution["already_on"] = True
+                    execution[dev] = {"target": "already_on"}
+                elif act == "off" and not cur_power:
+                    execution["already_off"] = True
+                    execution[dev] = {"target": "already_off"}
+
+            if execution.get("already_on") or execution.get("already_off"):
+                pass
+            elif dev == "scene":
                 scene_plans = {
                     "movie": [
                         {"device": "light", "action": "set_color", "params": {"color": "warm"}},

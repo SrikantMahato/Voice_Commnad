@@ -404,7 +404,7 @@
           <div id="acCard" class="dev-card">
             <div class="dev-head">
               <div>
-                <div class="dev-title">Bedroom Split AC</div>
+                <div id="acName" class="dev-title">Bedroom Split AC</div>
                 <div id="acSub" class="dev-sub">Mode: Cool</div>
               </div>
               <span id="acModeBadge" class="badge sim">Simulator</span>
@@ -1179,6 +1179,7 @@
       document.getElementById('tvMuteBtn').className = 'mini-btn ' + (tv.muted ? 'off' : '');
 
       const acBadge = document.getElementById('acModeBadge');
+      document.getElementById('acName').innerText = ac.name || 'Split AC';
       const acSrc = ac.mode_source || 'simulator';
       acBadge.innerText = acSrc === 'broadlink_ir' ? 'Broadlink IR' : (acSrc === 'home_assistant' ? 'Home Assistant' : (acSrc === 'webhook' ? 'Webhook' : 'Simulator'));
       acBadge.className = 'badge ' + (acSrc !== 'simulator' ? 'live' : 'sim');
@@ -1282,6 +1283,10 @@
         }
         appState = data.state;
         delayedTasks = data.delayed_tasks || delayedTasks;
+        if (data.reply_lang) {
+          document.getElementById('replyLang').value = data.reply_lang;
+          if (appConfig) appConfig.reply_lang = data.reply_lang;
+        }
         document.getElementById('billaReply').innerText = data.reply;
         renderState();
         renderDelayedTasks();
@@ -1737,9 +1742,10 @@
     let delayedTickInterval = null;
 
     async function selectRoom(room) {
+      const replyLang = document.getElementById('replyLang').value;
       const res = await fetch('/api/room/select', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ room }),
+        body: JSON.stringify({ room, reply_lang: replyLang }),
       });
       const data = await res.json();
       if (data.ok) {
@@ -1747,7 +1753,7 @@
         delayedTasks = data.delayed_tasks || [];
         renderState();
         renderDelayedTasks();
-        document.getElementById('billaReply').innerText = `Switched active room to ${room.toUpperCase()}.`;
+        document.getElementById('billaReply').innerText = data.reply || `Switched active room to ${room.toUpperCase()}.`;
       }
     }
 

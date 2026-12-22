@@ -20,7 +20,7 @@ from android_tv_client import AndroidTVError, scan_lan_android_tvs
 from atomberg_client import AtombergError
 from cert_utils import ensure_https_cert, get_lan_ipv4_addresses
 from home_bridges import FanBridgeError, LightBridgeError, PlugBridgeError, SmartHomeHub
-from intent_parser import build_reply, match_tv_channel, parse_best_intent
+from intent_parser import build_reply, has_explicit_hindi_marker, match_tv_channel, parse_best_intent
 from ir_ac_client import BroadlinkError
 import assistant_brain
 
@@ -193,6 +193,7 @@ def api_command():
         (intent.get("device") == "assistant" and intent.get("action") == "unknown")
         or (intent.get("device") == "tv" and intent.get("action") == "on")
         or (intent.get("device") == "tv" and intent.get("action") == "set_channel" and intent.get("params", {}).get("channel_name"))
+        or (intent.get("device") == "room" and intent.get("action") == "select")
         or intent.get("_bare_fallback")
     ):
         custom_ch = match_tv_channel(candidates[0], custom_channels=hub.config.get("tv_channels"))
@@ -202,7 +203,7 @@ def api_command():
             intent["action"] = "set_channel"
             intent["params"] = {"channel": ch_num, "channel_name": ch_label}
             intent.pop("_bare_fallback", None)
-        elif intent.get("action") == "unknown" or intent.get("_bare_fallback"):
+        elif intent.get("action") in ("unknown", "select") or intent.get("_bare_fallback"):
             custom_sc = hub.find_custom_scene_in_text(candidates[0])
             if custom_sc:
                 intent["device"] = "scene"
@@ -212,8 +213,16 @@ def api_command():
     if reply_lang == "auto":
         if intent.get("device") == "assistant" and intent.get("action") == "wake" and session.get("last_lang"):
             intent["language"] = session["last_lang"]
-        elif intent.get("action") != "wake":
-            session["last_lang"] = intent.get("language")
+        else:
+            # Keep sticky Bhojpuri when Chrome STT transcribes neutral nouns/commands without explicit Hindi verbs
+            if (
+                session.get("last_lang") == "bhojpuri"
+                and intent.get("language") == "hindi"
+                and not any(has_explicit_hindi_marker(c) for c in candidates)
+            ):
+                intent["language"] = "bhojpuri"
+            if intent.get("action") != "wake":
+                session["last_lang"] = intent.get("language")
     if intent.get("device") in ("fan", "light", "ac", "tv", "plug"):
         session["last_device"] = intent.get("device")
 
@@ -222,7 +231,18 @@ def api_command():
     params = intent.get("params") or {}
     execution: dict = {"ok": True}
 
-    if dev == "delayed" and act == "schedule":
+    if dev == "assistant" and act == "set_language":
+        target_rl = str(params.get("reply_lang") or "auto")
+        if target_rl not in ("auto", "bhojpuri", "hindi", "english"):
+            target_rl = "auto"
+        hub.update_preferences({"reply_lang": target_rl})
+        if target_rl != "auto":
+            session["last_lang"] = target_rl
+        execution = {"ok": True, "reply_lang": target_rl}
+    elif dev == "timer" and act == "cancel":
+        cancelled_cnt = hub.scheduler.cancel_delayed_task()
+        execution = {"ok": True, "cancelled_delayed": cancelled_cnt}
+    elif dev == "delayed" and act == "schedule":
         pre_exec = None
         if params.get("ensure_on"):
             pre_exec = hub.execute_intent({
@@ -291,6 +311,7 @@ def api_command():
         "execution": execution,
         "reply": reply_text,
         "tts_lang": tts_lang,
+        "reply_lang": hub.config.get("reply_lang", "auto"),
         "state": hub.state,
         "delayed_tasks": hub.scheduler.list_delayed_tasks(),
     })
@@ -479,9 +500,17 @@ def api_config_preferences():
 def api_room_select():
     data = _json_dict()
     chosen = hub.set_active_room(str(data.get("room") or "bedroom"))
+    reply_lang = str(data.get("reply_lang") or hub.config.get("reply_lang") or "auto")
+    eff_lang = str(session.get("last_lang") or "english") if reply_lang == "auto" else reply_lang
+    reply_text, tts_lang = build_reply(
+        {"device": "room", "action": "select", "language": eff_lang, "params": {"room": chosen}, "room": chosen},
+        hub.state,
+    )
     return jsonify({
         "ok": True,
         "active_room": chosen,
+        "reply": reply_text,
+        "tts_lang": tts_lang,
         "state": hub.state,
         "delayed_tasks": hub.scheduler.list_delayed_tasks(),
     })

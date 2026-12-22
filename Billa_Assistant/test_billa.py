@@ -393,10 +393,12 @@ class TestBillaServerAndAtomberg(unittest.TestCase):
             ("Billa TV ke awaaz badha da", "bhojpuri", "tv", "volume_up", "मालिक"),
             ("बिल्ला का हाल बा", "bhojpuri", "assistant", "greet", "प्रणाम मालिक"),
             # Hindi (Roman & Devanagari)
-            ("बिल्ला पंखा चालू करो", "hindi", "fan", "on", "चालू कर दिया है"),
             ("बिल्ला एसी 25 डिग्री कर दो", "hindi", "ac", "set_temp", "डिग्री सेट कर दिया है"),
+            ("बिल्ला पंखा बंद करो", "hindi", "fan", "off", "बंद कर दिया है"),
+            ("बिल्ला पंखा चालू करो", "hindi", "fan", "on", "चालू कर दिया है"),
             ("Billa pankha thoda tez karo", "hindi", "fan", "speed_up", "स्पीड"),
             # English
+            ("Hey Billa turn off the TV", "english", "tv", "off", "TV has been turned OFF"),
             ("Hey Billa turn on the TV", "english", "tv", "on", "TV is now ON"),
             ("Billa set AC to 21", "english", "ac", "set_temp", "21°C"),
             ("Billa increase fan speed", "english", "fan", "speed_up", "Fan speed set to"),
@@ -498,6 +500,7 @@ class TestBillaServerAndAtomberg(unittest.TestCase):
         self.assertEqual(r_app["intent"]["params"]["app"], "YouTube")
 
         # 3. Broadlink IR TV fallback when tv_* slots are learned
+        self.client.post("/api/device/control", json={"device": "tv", "action": "off"})
         self.client.post("/api/config/broadlink", json={"host": "192.168.1.50", "enabled": True})
         billa_app.hub.ir_client.codes = {"tv_on": "TVON==", "tv_vol_up": "TVVU=="}
         with patch.object(billa_app.hub.ir_client, "send_slot", return_value=True) as mock_ir:
@@ -805,6 +808,122 @@ class TestBillaServerAndAtomberg(unittest.TestCase):
         r_neg = self.client.post("/api/command", json={"text": "Billa -5 + 10"}).get_json()
         self.assertIn("5", r_neg["reply"])
         self.assertNotIn("15", r_neg["reply"])
+
+        # 9. Already-ON / Already-OFF replies & Location temperature queries
+        self.client.post("/api/command", json={"text": "Billa pankha chalu kar da"})
+        r_dup_on = self.client.post("/api/command", json={"text": "Billa pankha chalu kar da"}).get_json()
+        self.assertTrue(r_dup_on["execution"].get("already_on"))
+        self.assertIn("पहिले से ही चालू", r_dup_on["reply"])
+
+        self.client.post("/api/command", json={"text": "Hey Billa turn off the light"})
+        r_dup_off = self.client.post("/api/command", json={"text": "Hey Billa turn off the light"}).get_json()
+        self.assertTrue(r_dup_off["execution"].get("already_off"))
+        self.assertIn("already OFF", r_dup_off["reply"])
+
+        for q_txt, exp_city in [
+            ("Billa Patna ka temperature kitna hai", "Patna"),
+            ("Billa Delhi temperature batao", "Delhi"),
+            ("बिल्ला पटना का तापमान बताओ", "Patna"),
+            ("What is the temperature in New York", "New York"),
+        ]:
+            pq = parse_intent(q_txt)
+            self.assertEqual(pq["device"], "assistant", q_txt)
+            self.assertEqual(pq["action"], "weather", q_txt)
+            self.assertEqual(pq["params"]["city"], exp_city, q_txt)
+
+        # Explicit AC temperature still targets AC!
+        p_ac_t = parse_intent("Billa AC 23 temperature kar do")
+        self.assertEqual(p_ac_t["device"], "ac")
+        self.assertEqual(p_ac_t["action"], "set_temp")
+
+        # 10. Bhojpuri detection across common spoken forms, STT alternatives, and sticky session
+        for bho_phrase in [
+            "Billa light baar da",
+            "Billa tv chalu kar diha",
+            "Billa ek go chutkula sunawa",
+            "बिल्ला पटना के तापमान बता द",
+            "बिल्ला तनी पंखा तेज कर दीं",
+        ]:
+            rb = self.client.post("/api/command", json={"text": bho_phrase}).get_json()
+            self.assertEqual(rb["intent"]["language"], "bhojpuri", f"Failed Bhojpuri on: {bho_phrase} -> {rb}")
+
+        # STT candidate #1 autocorrected to Hindi "कर दो" while #2 has Bhojpuri "कर द" -> keeps Bhojpuri!
+        rb_alt = self.client.post(
+            "/api/command",
+            json={"text": "बिल्ला एसी 22 डिग्री कर दो", "alternatives": ["बिल्ला एसी 22 डिग्री कर दो", "बिल्ला एसी 22 डिग्री कर द"]},
+        ).get_json()
+        self.assertEqual(rb_alt["intent"]["language"], "bhojpuri")
+
+        # Sticky Bhojpuri session stays Bhojpuri on neutral Devanagari follow-up ("बिल्ला मूवी मोड")
+        rb_sticky = self.client.post("/api/command", json={"text": "बिल्ला मूवी मोड"}).get_json()
+        self.assertEqual(rb_sticky["intent"]["language"], "bhojpuri")
+        self.assertIn("मालिक", rb_sticky["reply"])
+
+    def test_round7_room_switching_date_and_handsfree_language_lock(self):
+        # 1. Voice room navigation ("बिल्ला हॉल में चला", "Billa hall me chalo", "बिल्ला बेडरूम में चला दा")
+        r_hall = self.client.post("/api/command", json={"text": "बिल्ला हॉल में चला"}).get_json()
+        self.assertEqual(r_hall["intent"]["device"], "room")
+        self.assertEqual(r_hall["intent"]["language"], "bhojpuri")
+        self.assertEqual(r_hall["state"]["active_room"], "hall")
+
+        r_bed = self.client.post("/api/command", json={"text": "बिल्ला बेडरूम में चला दा"}).get_json()
+        self.assertEqual(r_bed["intent"]["device"], "room")
+        self.assertEqual(r_bed["intent"]["language"], "bhojpuri")
+        self.assertEqual(r_bed["state"]["active_room"], "bedroom")
+
+        r_chalo = self.client.post("/api/command", json={"text": "Billa hall me chalo"}).get_json()
+        self.assertEqual(r_chalo["intent"]["device"], "room")
+        self.assertEqual(r_chalo["intent"]["language"], "hindi")
+        self.assertEqual(r_chalo["state"]["active_room"], "hall")
+
+        # 2. Room-named custom scene ("Hall Chill") executes instead of getting swallowed by room_only!
+        self.client.post("/api/scenes/custom", json={"name": "Hall Chill", "steps": [{"device": "light", "action": "on", "params": {}}]})
+        r_hcs = self.client.post("/api/command", json={"text": "Billa hall chill"}).get_json()
+        self.assertEqual(r_hcs["intent"]["device"], "scene")
+        self.assertTrue(r_hcs["state"]["rooms"]["hall"]["light"]["power"])
+        self.assertFalse(r_hcs["state"]["rooms"]["bedroom"]["light"]["power"])
+
+        # 3. Bhojpuri Romanized date ("Billa aaj kaun din ba")
+        r_dt = self.client.post("/api/command", json={"text": "Billa aaj kaun din ba"}).get_json()
+        self.assertEqual(r_dt["intent"]["action"], "date")
+        self.assertEqual(r_dt["intent"]["language"], "bhojpuri")
+        self.assertIn("मालिक", r_dt["reply"])
+
+        # 4. Delayed timer voice cancel also clears backend scheduled tasks
+        self.client.post("/api/command", json={"text": "Billa 10 second baad fan band kar da"})
+        r_can = self.client.post("/api/command", json={"text": "Billa timer cancel kar da"}).get_json()
+        self.assertEqual(len(r_can["delayed_tasks"]), 0)
+
+        # 5. Handsfree voice language lock ("Bhojpuri me jawab do" / "Hindi me baat karo" / "Speak in English" / "Auto")
+        r_sw_bho = self.client.post("/api/command", json={"text": "Billa Bhojpuri me jawab do"}).get_json()
+        self.assertEqual(r_sw_bho["reply_lang"], "bhojpuri")
+        self.assertIn("भोजपुरी", r_sw_bho["reply"])
+        # Even speaking an English command now MUST reply in Bhojpuri!
+        r_eng_in_bho = self.client.post("/api/command", json={"text": "Hey Billa turn on bedroom fan"}).get_json()
+        self.assertEqual(r_eng_in_bho["intent"]["language"], "bhojpuri")
+        self.assertIn("मालिक", r_eng_in_bho["reply"])
+
+        # Lock to Hindi via voice while previously locked in Bhojpuri!
+        r_sw_hin = self.client.post("/api/command", json={"text": "Billa Hindi me baat karo", "reply_lang": "bhojpuri"}).get_json()
+        self.assertEqual(r_sw_hin["reply_lang"], "hindi")
+        r_eng_in_hin = self.client.post("/api/command", json={"text": "Hey Billa turn on the AC"}).get_json()
+        self.assertEqual(r_eng_in_hin["intent"]["language"], "hindi")
+        self.assertIn("चालू कर दिया", r_eng_in_hin["reply"])
+
+        # Lock to English via voice
+        r_sw_eng = self.client.post("/api/command", json={"text": "Billa speak in English", "reply_lang": "hindi"}).get_json()
+        self.assertEqual(r_sw_eng["reply_lang"], "english")
+        r_bho_in_eng = self.client.post("/api/command", json={"text": "बिल्ला लाइट बार द"}).get_json()
+        self.assertEqual(r_bho_in_eng["intent"]["language"], "english")
+
+        # UI room select returns translated reply
+        r_ui_room = self.client.post("/api/room/select", json={"room": "kitchen", "reply_lang": "bhojpuri"}).get_json()
+        self.assertIn("किचन", r_ui_room["reply"])
+        self.assertIn("मालिक", r_ui_room["reply"])
+
+        # Reset back to Auto language mode
+        r_sw_auto = self.client.post("/api/command", json={"text": "Billa auto language mode", "reply_lang": "english"}).get_json()
+        self.assertEqual(r_sw_auto["reply_lang"], "auto")
 
 
 if __name__ == "__main__":
